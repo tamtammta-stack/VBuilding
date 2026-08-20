@@ -28,6 +28,9 @@ public class Program
 
     private static IHostBuilder CreateHostBuilder(string[] args) =>
         Host.CreateDefaultBuilder(args)
+            // Anchor the content root to the executable folder instead of the current directory,
+            // so appsettings.json is found no matter where the migrator is launched from.
+            .UseContentRoot(AppContext.BaseDirectory)
             .AddAppSettingsSecretsJson()
             .ConfigureLogging((_, logging) => logging.ClearProviders())
             .ConfigureServices((_, services) => services.AddHostedService<DbMigratorHostedService>());
