@@ -8,7 +8,7 @@
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);CS1591;CS8618</NoWarn>
     <Version>0.2.0</Version>
-    <!-- Phiên bản ABP dùng chung cho toàn bộ project, đổi ở đây là đổi tất cả. -->
+    <!-- ABP version shared by every project; change it here to change all of them. -->
     <AbpVersion>10.5.0</AbpVersion>
   </PropertyGroup>
 
