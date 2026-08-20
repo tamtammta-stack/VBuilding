@@ -1,0 +1,212 @@
+using Microsoft.AspNetCore.Authorization;
+using VBuilding.Buildings.Dtos;
+using VBuilding.Permissions;
+using VBuilding.Pets;
+using VBuilding.Residents;
+using VBuilding.Residents.Dtos;
+using VBuilding.Vehicles;
+using VBuilding.Vehicles.Dtos;
+using Volo.Abp;
+using Volo.Abp.Application.Dtos;
+using Volo.Abp.Domain.Entities;
+using Volo.Abp.Domain.Repositories;
+
+namespace VBuilding.Buildings;
+
+[Authorize(VBuildingPermissions.Apartments.Default)]
+public class ApartmentAppService : VBuildingAppService
+{
+    private readonly IRepository<Apartment, Guid> _apartmentRepository;
+    private readonly IRepository<Building, Guid> _buildingRepository;
+    private readonly IRepository<Floor, Guid> _floorRepository;
+    private readonly IRepository<Resident, Guid> _residentRepository;
+    private readonly IRepository<Vehicle, Guid> _vehicleRepository;
+    private readonly IRepository<Pet, Guid> _petRepository;
+    private readonly ApartmentManager _apartmentManager;
+
+    public ApartmentAppService(
+        IRepository<Apartment, Guid> apartmentRepository,
+        IRepository<Building, Guid> buildingRepository,
+        IRepository<Floor, Guid> floorRepository,
+        IRepository<Resident, Guid> residentRepository,
+        IRepository<Vehicle, Guid> vehicleRepository,
+        IRepository<Pet, Guid> petRepository,
+        ApartmentManager apartmentManager)
+    {
+        _apartmentRepository = apartmentRepository;
+        _buildingRepository = buildingRepository;
+        _floorRepository = floorRepository;
+        _residentRepository = residentRepository;
+        _vehicleRepository = vehicleRepository;
+        _petRepository = petRepository;
+        _apartmentManager = apartmentManager;
+    }
+
+    public async Task<PagedResultDto<ApartmentDto>> GetListAsync(GetApartmentListDto input)
+    {
+        var query = await BuildListQueryAsync(input);
+
+        var totalCount = await AsyncExecuter.CountAsync(query);
+        var items = await AsyncExecuter.ToListAsync(
+            query.OrderBy(x => x.Level).ThenBy(x => x.Code)
+                .Skip(input.SkipCount)
+                .Take(input.MaxResultCount));
+
+        return new PagedResultDto<ApartmentDto>(totalCount, items);
+    }
+
+    /// <summary>Danh sách rút gọn toàn bộ căn hộ của một tòa — dùng cho dropdown.</summary>
+    public async Task<ListResultDto<ApartmentLookupDto>> GetLookupAsync(Guid buildingId)
+    {
+        var apartments = await _apartmentRepository.GetQueryableAsync();
+        var floors = await _floorRepository.GetQueryableAsync();
+
+        var query = from apartment in apartments.Where(a => a.BuildingId == buildingId)
+                    join floor in floors on apartment.FloorId equals floor.Id
+                    orderby floor.Level, apartment.Code
+                    select new ApartmentLookupDto
+                    {
+                        Id = apartment.Id,
+                        Code = apartment.Code,
+                        FloorName = floor.Name,
+                        Level = floor.Level
+                    };
+
+        return new ListResultDto<ApartmentLookupDto>(await AsyncExecuter.ToListAsync(query));
+    }
+
+    /// <summary>Chi tiết căn hộ kèm nhân khẩu, xe và thú cưng.</summary>
+    public async Task<ApartmentDetailDto> GetAsync(Guid id)
+    {
+        var query = await BuildListQueryAsync(new GetApartmentListDto());
+        var summary = await AsyncExecuter.FirstOrDefaultAsync(query.Where(x => x.Id == id))
+            ?? throw new EntityNotFoundException(typeof(Apartment), id);
+
+        var detail = ObjectMapper.Map<ApartmentDto, ApartmentDetailDto>(summary);
+
+        var residents = await _residentRepository.GetListAsync(r => r.ApartmentId == id);
+        detail.Residents = residents
+            .OrderByDescending(r => r.IsPrimaryContact).ThenBy(r => r.FullName)
+            .Select(r =>
+            {
+                var dto = ObjectMapper.Map<Resident, ResidentDto>(r);
+                dto.ApartmentCode = summary.Code;
+                dto.BuildingId = summary.BuildingId;
+                dto.BuildingName = summary.BuildingName;
+                return dto;
+            })
+            .ToList();
+
+        var vehicles = await _vehicleRepository.GetListAsync(v => v.ApartmentId == id);
+        detail.Vehicles = vehicles.OrderBy(v => v.PlateNumber)
+            .Select(v =>
+            {
+                var dto = ObjectMapper.Map<Vehicle, VehicleDto>(v);
+                dto.ApartmentCode = summary.Code;
+                dto.ResidentName = residents.FirstOrDefault(r => r.Id == v.ResidentId)?.FullName;
+                return dto;
+            })
+            .ToList();
+
+        var pets = await _petRepository.GetListAsync(p => p.ApartmentId == id);
+        detail.Pets = ObjectMapper.Map<List<Pet>, List<PetDto>>(pets);
+
+        return detail;
+    }
+
+    [Authorize(VBuildingPermissions.Apartments.Create)]
+    public async Task<ApartmentDto> CreateAsync(CreateUpdateApartmentDto input)
+    {
+        var floor = await _floorRepository.GetAsync(input.FloorId);
+        var apartment = await _apartmentManager.CreateApartmentAsync(
+            floor, input.Code, input.Area, input.BedroomCount, input.Status);
+
+        await _apartmentRepository.InsertAsync(apartment, autoSave: true);
+        return await GetAsync(apartment.Id);
+    }
+
+    [Authorize(VBuildingPermissions.Apartments.Edit)]
+    public async Task<ApartmentDto> UpdateAsync(Guid id, CreateUpdateApartmentDto input)
+    {
+        var apartment = await _apartmentRepository.GetAsync(id);
+        var floor = await _floorRepository.GetAsync(input.FloorId);
+
+        if (floor.BuildingId != apartment.BuildingId)
+            throw new UserFriendlyException(L["Không thể chuyển căn hộ sang tòa nhà khác."]);
+
+        await _apartmentManager.ChangeCodeAsync(apartment, input.Code);
+        apartment.MoveToFloor(floor.Id).SetStatus(input.Status);
+        apartment.Area = input.Area;
+        apartment.BedroomCount = input.BedroomCount;
+
+        await _apartmentRepository.UpdateAsync(apartment, autoSave: true);
+        return await GetAsync(apartment.Id);
+    }
+
+    [Authorize(VBuildingPermissions.Apartments.Delete)]
+    public async Task DeleteAsync(Guid id)
+    {
+        // Soft delete không lan xuống bản ghi con nên phải chặn khi còn dữ liệu liên quan.
+        if (await _residentRepository.AnyAsync(r => r.ApartmentId == id))
+            throw new BusinessException(VBuildingDomainErrorCodes.ApartmentHasResidents);
+
+        if (await _vehicleRepository.AnyAsync(v => v.ApartmentId == id))
+            throw new BusinessException(VBuildingDomainErrorCodes.ApartmentHasVehicles);
+
+        if (await _petRepository.AnyAsync(p => p.ApartmentId == id))
+            throw new BusinessException(VBuildingDomainErrorCodes.ApartmentHasPets);
+
+        await _apartmentRepository.DeleteAsync(id);
+    }
+
+    // ---------------- helpers ----------------
+
+    /// <summary>Query gộp sẵn tên tòa/tầng và thông tin liên hệ chính để tránh N+1.</summary>
+    private async Task<IQueryable<ApartmentDto>> BuildListQueryAsync(GetApartmentListDto input)
+    {
+        var apartments = await _apartmentRepository.GetQueryableAsync();
+        var buildings = await _buildingRepository.GetQueryableAsync();
+        var floors = await _floorRepository.GetQueryableAsync();
+        var residents = await _residentRepository.GetQueryableAsync();
+        var vehicles = await _vehicleRepository.GetQueryableAsync();
+
+        if (input.BuildingId is { } buildingId) apartments = apartments.Where(a => a.BuildingId == buildingId);
+        if (input.FloorId is { } floorId) apartments = apartments.Where(a => a.FloorId == floorId);
+        if (input.Status is { } status) apartments = apartments.Where(a => a.Status == status);
+
+        if (!input.Filter.IsNullOrWhiteSpace())
+        {
+            var filter = input.Filter!.Trim();
+            apartments = apartments.Where(a =>
+                a.Code.Contains(filter) ||
+                residents.Any(r => r.ApartmentId == a.Id &&
+                                   (r.FullName.Contains(filter) ||
+                                    (r.Phone != null && r.Phone.Contains(filter)))));
+        }
+
+        return from apartment in apartments
+               join building in buildings on apartment.BuildingId equals building.Id
+               join floor in floors on apartment.FloorId equals floor.Id
+               select new ApartmentDto
+               {
+                   Id = apartment.Id,
+                   BuildingId = building.Id,
+                   BuildingName = building.Name,
+                   FloorId = floor.Id,
+                   FloorName = floor.Name,
+                   Level = floor.Level,
+                   Code = apartment.Code,
+                   Area = apartment.Area,
+                   BedroomCount = apartment.BedroomCount,
+                   Status = apartment.Status,
+                   ResidentCount = residents.Count(r => r.ApartmentId == apartment.Id && r.IsActive),
+                   VehicleCount = vehicles.Count(v => v.ApartmentId == apartment.Id && v.IsActive),
+                   PrimaryContactName = residents
+                       .Where(r => r.ApartmentId == apartment.Id && r.IsPrimaryContact)
+                       .Select(r => r.FullName).FirstOrDefault(),
+                   PrimaryContactPhone = residents
+                       .Where(r => r.ApartmentId == apartment.Id && r.IsPrimaryContact)
+                       .Select(r => r.Phone).FirstOrDefault()
+               };
+    }
+}

@@ -1,0 +1,55 @@
+using Microsoft.Extensions.DependencyInjection;
+using VBuilding.Localization;
+using Volo.Abp.FeatureManagement;
+using Volo.Abp.Identity;
+using Volo.Abp.Localization;
+using Volo.Abp.Localization.ExceptionHandling;
+using Volo.Abp.Modularity;
+using Volo.Abp.MultiTenancy;
+using Volo.Abp.PermissionManagement.Identity;
+using Volo.Abp.SettingManagement;
+using Volo.Abp.TenantManagement;
+using Volo.Abp.VirtualFileSystem;
+
+namespace VBuilding;
+
+[DependsOn(
+    typeof(AbpIdentityDomainModule),
+    typeof(AbpPermissionManagementDomainIdentityModule),
+    typeof(AbpTenantManagementDomainModule),
+    typeof(AbpFeatureManagementDomainModule),
+    typeof(AbpSettingManagementDomainModule)
+)]
+public class VBuildingDomainModule : AbpModule
+{
+    public override void ConfigureServices(ServiceConfigurationContext context)
+    {
+        Configure<AbpMultiTenancyOptions>(options =>
+        {
+            options.IsEnabled = true;
+        });
+
+        Configure<AbpVirtualFileSystemOptions>(options =>
+        {
+            options.FileSets.AddEmbedded<VBuildingDomainModule>("VBuilding");
+        });
+
+        Configure<AbpLocalizationOptions>(options =>
+        {
+            options.Resources
+                .Add<VBuildingResource>("en")
+                .AddVirtualJson("/Localization/VBuilding");
+
+            options.DefaultResourceType = typeof(VBuildingResource);
+
+            options.Languages.Add(new LanguageInfo("vi", "vi", "Tiếng Việt"));
+            options.Languages.Add(new LanguageInfo("en", "en", "English"));
+        });
+
+        // Cho phép ABP dịch mã lỗi nghiệp vụ (BusinessException) sang thông báo người dùng.
+        Configure<AbpExceptionLocalizationOptions>(options =>
+        {
+            options.MapCodeNamespace("VBuilding", typeof(VBuildingResource));
+        });
+    }
+}

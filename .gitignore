@@ -1,0 +1,22 @@
+## .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+backend/**/Logs/
+appsettings.secrets.json
+
+## Node / Vite
+node_modules/
+dist/
+.vite/
+
+## Môi trường
+*.local
+.env.local
+.env.*.local
+
+## Logs & tạm
+*.log
+npm-debug.log*

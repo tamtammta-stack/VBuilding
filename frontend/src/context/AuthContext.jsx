@@ -1,0 +1,84 @@
+import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import api, { clearAuth, loadAuth, saveAuth } from '../api/client';
+
+const AuthContext = createContext(null);
+
+export function AuthProvider({ children }) {
+  const [auth, setAuth] = useState(() => loadAuth());
+  const [loading, setLoading] = useState(true);
+
+  // Khi mở lại trang: xác thực token còn hiệu lực và làm mới profile/quyền.
+  useEffect(() => {
+    let mounted = true;
+    async function bootstrap() {
+      if (!auth?.accessToken) {
+        setLoading(false);
+        return;
+      }
+      try {
+        const { data } = await api.get('/api/auth/me');
+        if (!mounted) return;
+        const next = { ...auth, user: data };
+        saveAuth(next);
+        setAuth(next);
+      } catch {
+        if (mounted) {
+          clearAuth();
+          setAuth(null);
+        }
+      } finally {
+        if (mounted) setLoading(false);
+      }
+    }
+    bootstrap();
+    return () => {
+      mounted = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  async function login({ userName, password, tenantName }) {
+    const { data } = await api.post('/api/auth/login', {
+      userName,
+      password,
+      tenantName: tenantName || null,
+    });
+    saveAuth(data);
+    setAuth(data);
+    return data;
+  }
+
+  // Token là JWT stateless nên đăng xuất chỉ cần xóa ở client.
+  function logout() {
+    clearAuth();
+    setAuth(null);
+  }
+
+  const value = useMemo(() => {
+    const user = auth?.user ?? null;
+    const permissions = user?.grantedPermissions ?? [];
+    const roles = user?.roles ?? [];
+
+    return {
+      auth,
+      user,
+      roles,
+      permissions,
+      loading,
+      login,
+      logout,
+      isAdmin: roles.includes('admin'),
+      can: (permission) => !permission || permissions.includes(permission),
+      hasRole: (role) => roles.includes(role),
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [auth, loading]);
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth() {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error('useAuth phải được dùng bên trong AuthProvider');
+  return ctx;
+}

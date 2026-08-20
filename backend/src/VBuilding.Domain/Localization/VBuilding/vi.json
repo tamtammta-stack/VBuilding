@@ -1,0 +1,28 @@
+{
+  "Culture": "vi",
+  "Texts": {
+    "Permission:VBuilding": "Quản lý tòa nhà",
+    "Permission:Buildings": "Tòa nhà",
+    "Permission:Floors": "Tầng",
+    "Permission:Apartments": "Căn hộ",
+    "Permission:Residents": "Cư dân",
+    "Permission:Vehicles": "Xe",
+    "Permission:Pets": "Thú cưng",
+    "Permission:Import": "Nhập dữ liệu",
+    "Permission:Create": "Thêm mới",
+    "Permission:Edit": "Chỉnh sửa",
+    "Permission:Delete": "Xóa",
+    "Permission:ManageAccount": "Tạo tài khoản cư dân",
+    "VBuilding:ApartmentCodeAlreadyExists": "Mã căn hộ {0} đã tồn tại trong tòa nhà này.",
+    "VBuilding:PlateNumberAlreadyExists": "Biển số {0} đã được đăng ký.",
+    "VBuilding:FloorLevelAlreadyExists": "Tầng {0} đã tồn tại trong tòa nhà này.",
+    "VBuilding:ApartmentHasResidents": "Căn hộ đang có cư dân, hãy chuyển hoặc xóa cư dân trước.",
+    "VBuilding:ApartmentHasVehicles": "Căn hộ đang có xe đăng ký, hãy xóa xe trước.",
+    "VBuilding:ApartmentHasPets": "Căn hộ đang có thú cưng đăng ký, hãy xóa trước.",
+    "VBuilding:BuildingHasFloors": "Tòa nhà đang có tầng, hãy xóa tầng trước.",
+    "VBuilding:FloorHasApartments": "Tầng đang có căn hộ, không thể xóa.",
+    "VBuilding:ResidentOwnsVehicle": "Cư dân đang đứng tên xe, hãy cập nhật xe trước khi xóa.",
+    "VBuilding:ResidentNotInApartment": "Cư dân đứng tên xe phải thuộc chính căn hộ này.",
+    "VBuilding:ResidentAlreadyHasAccount": "Cư dân này đã có tài khoản."
+  }
+}

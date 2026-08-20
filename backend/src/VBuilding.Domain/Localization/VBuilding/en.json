@@ -1,0 +1,28 @@
+{
+  "Culture": "en",
+  "Texts": {
+    "Permission:VBuilding": "Building management",
+    "Permission:Buildings": "Buildings",
+    "Permission:Floors": "Floors",
+    "Permission:Apartments": "Apartments",
+    "Permission:Residents": "Residents",
+    "Permission:Vehicles": "Vehicles",
+    "Permission:Pets": "Pets",
+    "Permission:Import": "Import data",
+    "Permission:Create": "Create",
+    "Permission:Edit": "Edit",
+    "Permission:Delete": "Delete",
+    "Permission:ManageAccount": "Create resident account",
+    "VBuilding:ApartmentCodeAlreadyExists": "Apartment code {0} already exists in this building.",
+    "VBuilding:PlateNumberAlreadyExists": "Plate number {0} has already been registered.",
+    "VBuilding:FloorLevelAlreadyExists": "Floor {0} already exists in this building.",
+    "VBuilding:ApartmentHasResidents": "The apartment still has residents, move or delete them first.",
+    "VBuilding:ApartmentHasVehicles": "The apartment still has registered vehicles.",
+    "VBuilding:ApartmentHasPets": "The apartment still has registered pets.",
+    "VBuilding:BuildingHasFloors": "The building still has floors, delete them first.",
+    "VBuilding:FloorHasApartments": "The floor still has apartments.",
+    "VBuilding:ResidentOwnsVehicle": "The resident still owns a vehicle.",
+    "VBuilding:ResidentNotInApartment": "The vehicle owner must belong to the same apartment.",
+    "VBuilding:ResidentAlreadyHasAccount": "This resident already has an account."
+  }
+}

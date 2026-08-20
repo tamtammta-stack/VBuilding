@@ -1,0 +1,69 @@
+using System.ComponentModel.DataAnnotations;
+using Volo.Abp.Application.Dtos;
+
+namespace VBuilding.Buildings.Dtos;
+
+public class BuildingDto : AuditedEntityDto<Guid>
+{
+    public string Code { get; set; } = default!;
+    public string Name { get; set; } = default!;
+    public string? Address { get; set; }
+    public int NumberOfFloors { get; set; }
+    public bool IsActive { get; set; }
+    public int ApartmentCount { get; set; }
+}
+
+public class CreateUpdateBuildingDto
+{
+    [Required, StringLength(VBuildingConsts.MaxLengths.Code)]
+    public string Code { get; set; } = default!;
+
+    [Required, StringLength(VBuildingConsts.MaxLengths.Name)]
+    public string Name { get; set; } = default!;
+
+    [StringLength(VBuildingConsts.MaxLengths.Address)]
+    public string? Address { get; set; }
+
+    [Range(0, 200)]
+    public int NumberOfFloors { get; set; }
+
+    public bool IsActive { get; set; } = true;
+}
+
+// ---------------- Tầng ----------------
+
+public class FloorDto : EntityDto<Guid>
+{
+    public Guid BuildingId { get; set; }
+    public string BuildingName { get; set; } = default!;
+    public string Name { get; set; } = default!;
+    public int Level { get; set; }
+    public int ApartmentCount { get; set; }
+}
+
+public class CreateUpdateFloorDto
+{
+    [Required] public Guid BuildingId { get; set; }
+    [Required, StringLength(VBuildingConsts.MaxLengths.Name)] public string Name { get; set; } = default!;
+    [Range(-10, 200)] public int Level { get; set; }
+}
+
+/// <summary>Sinh nhanh nhiều tầng (và căn hộ) khi khởi tạo tòa nhà.</summary>
+public class GenerateFloorsDto
+{
+    [Required] public Guid BuildingId { get; set; }
+    [Range(-10, 200)] public int FromLevel { get; set; } = 1;
+    [Range(-10, 200)] public int ToLevel { get; set; } = 10;
+
+    /// <summary>Số căn mỗi tầng; 0 = chỉ tạo tầng.</summary>
+    [Range(0, 50)] public int ApartmentsPerFloor { get; set; }
+
+    /// <summary>Tiền tố mã căn hộ, vd "A" sinh ra A01.01, A01.02...</summary>
+    [StringLength(10)] public string CodePrefix { get; set; } = "A";
+}
+
+public class GenerateFloorsResultDto
+{
+    public int CreatedCount { get; set; }
+    public int SkippedCount { get; set; }
+}
