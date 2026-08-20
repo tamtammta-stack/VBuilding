@@ -5,7 +5,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.IdentityModel.Tokens;
-using Microsoft.OpenApi.Models;
+using Microsoft.OpenApi;
 using VBuilding.Auth;
 using VBuilding.EntityFrameworkCore;
 using Volo.Abp;
@@ -122,18 +122,23 @@ public class VBuildingHttpApiHostModule : AbpModule
             options.DocInclusionPredicate((_, _) => true);
             options.CustomSchemaIds(type => type.FullName);
 
-            var scheme = new OpenApiSecurityScheme
+            // Microsoft.OpenApi 2.x: security scheme và reference tới nó là hai kiểu tách biệt.
+            options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
             {
                 Name = "Authorization",
                 Type = SecuritySchemeType.Http,
                 Scheme = "bearer",
                 BearerFormat = "JWT",
                 In = ParameterLocation.Header,
-                Description = "Nhập access token nhận được từ POST /api/auth/login",
-                Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "Bearer" }
-            };
-            options.AddSecurityDefinition("Bearer", scheme);
-            options.AddSecurityRequirement(new OpenApiSecurityRequirement { [scheme] = Array.Empty<string>() });
+                Description = "Nhập access token nhận được từ POST /api/auth/login"
+            });
+
+            // Swashbuckle 10 nhận một factory theo từng OpenApiDocument,
+            // và reference phải trỏ về đúng document đó thì mới resolve được.
+            options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
+            {
+                { new OpenApiSecuritySchemeReference("Bearer", document), new List<string>() }
+            });
         });
     }
 
@@ -147,7 +152,8 @@ public class VBuildingHttpApiHostModule : AbpModule
         context.Services.AddCors(options =>
             options.AddDefaultPolicy(builder => builder
                 .WithOrigins(origins)
-                .WithAbpExposedHeaders()
+                // Header ABP dùng để client nhận biết định dạng lỗi chuẩn của framework.
+                .WithExposedHeaders("_AbpErrorFormat")
                 .AllowAnyHeader()
                 .AllowAnyMethod()
                 .AllowCredentials()));

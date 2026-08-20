@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using VBuilding.Buildings;
 using VBuilding.Permissions;
 using VBuilding.Residents.Dtos;

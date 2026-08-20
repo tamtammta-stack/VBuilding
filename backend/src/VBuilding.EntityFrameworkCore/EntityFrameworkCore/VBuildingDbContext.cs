@@ -4,6 +4,7 @@ using VBuilding.Pets;
 using VBuilding.Residents;
 using VBuilding.Vehicles;
 using Volo.Abp.Data;
+using Volo.Abp.DependencyInjection;
 using Volo.Abp.EntityFrameworkCore;
 using Volo.Abp.EntityFrameworkCore.Modeling;
 using Volo.Abp.FeatureManagement.EntityFrameworkCore;
