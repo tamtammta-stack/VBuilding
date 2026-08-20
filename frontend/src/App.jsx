@@ -1,9 +1,9 @@
-import { CssBaseline, ThemeProvider, createTheme } from '@mui/material';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { P } from './api/permissions';
 import Layout from './components/Layout';
 import RequirePermission from './components/RequirePermission';
 import { AuthProvider } from './context/AuthContext';
-import { P } from './api/permissions';
+import { ThemeSettingsProvider } from './theme/ThemeSettingsContext';
 import ApartmentsPage from './pages/ApartmentsPage';
 import BuildingsPage from './pages/BuildingsPage';
 import ChangePasswordPage from './pages/ChangePasswordPage';
@@ -11,19 +11,14 @@ import DashboardPage from './pages/DashboardPage';
 import LoginPage from './pages/LoginPage';
 import ResidentsPage from './pages/ResidentsPage';
 import RolesPage from './pages/RolesPage';
+import SettingsPage from './pages/SettingsPage';
 import TenantsPage from './pages/TenantsPage';
 import UsersPage from './pages/UsersPage';
 import VehiclesPage from './pages/VehiclesPage';
 
-const theme = createTheme({
-  palette: { primary: { main: '#1565c0' }, secondary: { main: '#ef6c00' } },
-  typography: { fontFamily: 'Segoe UI, Roboto, Arial, sans-serif' },
-});
-
 export default function App() {
   return (
-    <ThemeProvider theme={theme}>
-      <CssBaseline />
+    <ThemeSettingsProvider>
       <AuthProvider>
         <BrowserRouter>
           <Routes>
@@ -37,6 +32,7 @@ export default function App() {
               }
             >
               <Route path="/" element={<DashboardPage />} />
+              <Route path="/settings" element={<SettingsPage />} />
               <Route path="/change-password" element={<ChangePasswordPage />} />
               <Route
                 path="/users"
@@ -49,7 +45,7 @@ export default function App() {
               <Route
                 path="/roles"
                 element={
-                  <RequirePermission permission={P.roles.managePermissions}>
+                  <RequirePermission permission={P.roles.view}>
                     <RolesPage />
                   </RequirePermission>
                 }
@@ -100,6 +96,6 @@ export default function App() {
           </Routes>
         </BrowserRouter>
       </AuthProvider>
-    </ThemeProvider>
+    </ThemeSettingsProvider>
   );
 }

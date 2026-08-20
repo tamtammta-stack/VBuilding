@@ -65,6 +65,11 @@
     "ResidentType:Owner": "Chủ hộ",
     "ResidentType:Tenant": "Người thuê",
     "ResidentType:FamilyMember": "Thành viên",
-    "ResidentType:Authorized": "Người được ủy quyền"
+    "ResidentType:Authorized": "Người được ủy quyền",
+    "Setting:ThemeMode": "Chế độ giao diện",
+    "Setting:AccentColor": "Màu chủ đạo",
+    "Setting:Density": "Mật độ hiển thị",
+    "Setting:BorderRadius": "Bo góc",
+    "Setting:FontSize": "Cỡ chữ"
   }
 }

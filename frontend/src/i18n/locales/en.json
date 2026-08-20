@@ -35,7 +35,12 @@
     "apartments": "Apartments",
     "residents": "Residents",
     "vehicles": "Vehicles",
-    "tenants": "Tenants (SaaS)"
+    "tenants": "Tenants (SaaS)",
+    "settings": "Settings",
+    "section": {
+      "operations": "Operations",
+      "administration": "Administration"
+    }
   },
   "auth": {
     "title": "VBuilding Admin",
@@ -65,7 +70,17 @@
     "roles": "Roles",
     "permissionCount": "Granted permissions",
     "currentPermissions": "Current permissions",
-    "noPermissions": "This account has not been granted any permission yet."
+    "noPermissions": "This account has not been granted any permission yet.",
+    "overview": "Overview",
+    "subtitle": "A quick look at the buildings you manage.",
+    "buildings": "Buildings",
+    "apartments": "Apartments",
+    "residents": "Residents",
+    "vehicles": "Vehicles",
+    "occupancy": "Occupancy",
+    "occupancyHint": "{{occupied}} of {{total}} apartments are occupied",
+    "quickLinks": "Quick links",
+    "yourAccess": "Your access"
   },
   "users": {
     "title": "Users",
@@ -88,7 +103,19 @@
     "default": "Default",
     "selectRole": "Select a role to see its permissions.",
     "savePermissions": "Save permissions",
-    "saved": "Permissions saved."
+    "saved": "Permissions saved.",
+    "searchPermission": "Search permission",
+    "granted": "{{granted}}/{{total}}",
+    "selectAll": "Select all",
+    "clearAll": "Clear all",
+    "unsavedChanges": "{{count}} change(s) not saved yet",
+    "discard": "Discard",
+    "noMatch": "No permission matches your search.",
+    "totalGranted": "{{granted}} of {{total}} permissions granted",
+    "expandAll": "Expand all",
+    "collapseAll": "Collapse all",
+    "readOnly": "You can view this role but not change its permissions.",
+    "discardConfirm": "You have unsaved permission changes. Discard them?"
   },
   "buildings": {
     "title": "Buildings",
@@ -228,5 +255,42 @@
       "3": "Electric bike",
       "9": "Other"
     }
+  },
+  "settings": {
+    "title": "Appearance settings",
+    "subtitle": "Stored on your account, so the same look follows you to any device.",
+    "themeMode": "Theme mode",
+    "mode": {
+      "light": "Light",
+      "dark": "Dark",
+      "system": "Follow system"
+    },
+    "accent": "Accent colour",
+    "colors": {
+      "blue": "Blue",
+      "teal": "Teal",
+      "green": "Green",
+      "purple": "Purple",
+      "orange": "Orange",
+      "red": "Red",
+      "slate": "Slate"
+    },
+    "density": "Display density",
+    "densityOptions": {
+      "comfortable": "Comfortable",
+      "compact": "Compact"
+    },
+    "densityHint": "Compact fits more rows on screen — handy for heavy data entry.",
+    "borderRadius": "Corner radius",
+    "fontSize": "Font size",
+    "preview": "Preview",
+    "previewHint": "Changes apply immediately; press Save to keep them.",
+    "sampleButton": "Primary action",
+    "sampleChip": "Active",
+    "sampleTable": "Sample table",
+    "save": "Save settings",
+    "saved": "Settings saved.",
+    "reset": "Reset to defaults",
+    "unsaved": "You have unsaved changes."
   }
 }

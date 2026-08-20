@@ -50,7 +50,7 @@ export default function LoginPage() {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        bgcolor: '#eef1f7',
+        bgcolor: 'background.default',
         p: 2,
       }}
     >
@@ -118,20 +118,25 @@ export default function LoginPage() {
             </Stack>
           </form>
 
-          <Divider sx={{ my: 3 }}>{t('auth.defaultAccount')}</Divider>
+          {/* Convenience only while developing; never shipped to a production build. */}
+          {import.meta.env.DEV && (
+            <>
+              <Divider sx={{ my: 3 }}>{t('auth.defaultAccount')}</Divider>
 
-          <Button
-            fullWidth
-            size="small"
-            variant="outlined"
-            onClick={() => setForm({ userName: 'admin', password: '1q2w3E*', tenantName: '' })}
-          >
-            admin / 1q2w3E*
-          </Button>
+              <Button
+                fullWidth
+                size="small"
+                variant="outlined"
+                onClick={() => setForm({ userName: 'admin', password: '1q2w3E*', tenantName: '' })}
+              >
+                admin / 1q2w3E*
+              </Button>
 
-          <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 1 }}>
-            {t('auth.defaultAccountHint')}
-          </Typography>
+              <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 1 }}>
+                {t('auth.defaultAccountHint')}
+              </Typography>
+            </>
+          )}
         </CardContent>
       </Card>
     </Box>

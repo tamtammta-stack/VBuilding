@@ -35,7 +35,12 @@
     "apartments": "Căn hộ",
     "residents": "Cư dân",
     "vehicles": "Xe",
-    "tenants": "Tenant (SaaS)"
+    "tenants": "Tenant (SaaS)",
+    "settings": "Cài đặt",
+    "section": {
+      "operations": "Vận hành",
+      "administration": "Quản trị"
+    }
   },
   "auth": {
     "title": "VBuilding Admin",
@@ -65,7 +70,17 @@
     "roles": "Vai trò",
     "permissionCount": "Số quyền được cấp",
     "currentPermissions": "Quyền hiện tại",
-    "noPermissions": "Tài khoản chưa được cấp quyền nào."
+    "noPermissions": "Tài khoản chưa được cấp quyền nào.",
+    "overview": "Tổng quan",
+    "subtitle": "Nhìn nhanh tình hình các tòa nhà bạn đang quản lý.",
+    "buildings": "Tòa nhà",
+    "apartments": "Căn hộ",
+    "residents": "Cư dân",
+    "vehicles": "Xe",
+    "occupancy": "Tỷ lệ lấp đầy",
+    "occupancyHint": "{{occupied}}/{{total}} căn hộ đang có người ở",
+    "quickLinks": "Truy cập nhanh",
+    "yourAccess": "Quyền của bạn"
   },
   "users": {
     "title": "Người dùng",
@@ -88,7 +103,19 @@
     "default": "Mặc định",
     "selectRole": "Chọn một vai trò để xem quyền.",
     "savePermissions": "Lưu phân quyền",
-    "saved": "Đã lưu phân quyền."
+    "saved": "Đã lưu phân quyền.",
+    "searchPermission": "Tìm quyền",
+    "granted": "{{granted}}/{{total}}",
+    "selectAll": "Chọn tất cả",
+    "clearAll": "Bỏ chọn tất cả",
+    "unsavedChanges": "{{count}} thay đổi chưa lưu",
+    "discard": "Hoàn tác",
+    "noMatch": "Không có quyền nào khớp từ khóa.",
+    "totalGranted": "Đã cấp {{granted}}/{{total}} quyền",
+    "expandAll": "Mở tất cả",
+    "collapseAll": "Thu gọn tất cả",
+    "readOnly": "Bạn chỉ xem được vai trò này, không sửa được quyền.",
+    "discardConfirm": "Bạn có thay đổi quyền chưa lưu. Bỏ các thay đổi này?"
   },
   "buildings": {
     "title": "Tòa nhà",
@@ -228,5 +255,42 @@
       "3": "Xe điện",
       "9": "Khác"
     }
+  },
+  "settings": {
+    "title": "Cài đặt giao diện",
+    "subtitle": "Lưu theo tài khoản của bạn, đăng nhập máy nào cũng giữ nguyên.",
+    "themeMode": "Chế độ giao diện",
+    "mode": {
+      "light": "Sáng",
+      "dark": "Tối",
+      "system": "Theo hệ thống"
+    },
+    "accent": "Màu chủ đạo",
+    "colors": {
+      "blue": "Xanh dương",
+      "teal": "Xanh ngọc",
+      "green": "Xanh lá",
+      "purple": "Tím",
+      "orange": "Cam",
+      "red": "Đỏ",
+      "slate": "Xám đá"
+    },
+    "density": "Mật độ hiển thị",
+    "densityOptions": {
+      "comfortable": "Thoáng",
+      "compact": "Gọn"
+    },
+    "densityHint": "Chế độ gọn hiển thị được nhiều dòng hơn, hợp khi nhập liệu nhiều.",
+    "borderRadius": "Bo góc",
+    "fontSize": "Cỡ chữ",
+    "preview": "Xem trước",
+    "previewHint": "Thay đổi áp dụng ngay; bấm Lưu để giữ lại.",
+    "sampleButton": "Nút chính",
+    "sampleChip": "Đang hoạt động",
+    "sampleTable": "Bảng mẫu",
+    "save": "Lưu cài đặt",
+    "saved": "Đã lưu cài đặt.",
+    "reset": "Khôi phục mặc định",
+    "unsaved": "Bạn có thay đổi chưa lưu."
   }
 }

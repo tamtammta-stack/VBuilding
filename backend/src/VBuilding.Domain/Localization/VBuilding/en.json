@@ -65,6 +65,11 @@
     "ResidentType:Owner": "Owner",
     "ResidentType:Tenant": "Tenant",
     "ResidentType:FamilyMember": "Family member",
-    "ResidentType:Authorized": "Authorized person"
+    "ResidentType:Authorized": "Authorized person",
+    "Setting:ThemeMode": "Theme mode",
+    "Setting:AccentColor": "Accent colour",
+    "Setting:Density": "Display density",
+    "Setting:BorderRadius": "Corner radius",
+    "Setting:FontSize": "Font size"
   }
 }

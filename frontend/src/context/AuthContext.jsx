@@ -49,8 +49,10 @@ export function AuthProvider({ children }) {
   }
 
   // Tokens are stateless JWTs, so signing out only needs to clear the client state.
+  // The cached theme goes too, otherwise the next user on this browser inherits it.
   function logout() {
     clearAuth();
+    localStorage.removeItem('vbuilding.theme');
     setAuth(null);
   }
 
