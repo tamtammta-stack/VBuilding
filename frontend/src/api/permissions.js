@@ -1,7 +1,7 @@
 /**
- * Tên permission khớp với backend:
- * - VBuilding.* khai báo trong VBuildingPermissionDefinitionProvider
- * - AbpIdentity.* / AbpTenantManagement.* do các module ABP cung cấp sẵn
+ * Permission names as defined on the backend:
+ * - VBuilding.* comes from VBuildingPermissionDefinitionProvider
+ * - AbpIdentity.* / AbpTenantManagement.* are provided by the ABP modules
  */
 export const P = {
   buildings: {

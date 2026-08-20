@@ -6,6 +6,7 @@ Current scope:
 
 1. **Authentication & authorization** — JWT, roles, fine-grained permissions, multi-tenancy (using ABP's Identity / PermissionManagement / TenantManagement modules).
 2. **Resident & apartment master data** — buildings, floors, apartments, residents, vehicles, pets, plus Excel import.
+3. **English / Vietnamese** everywhere — UI, API messages and Excel templates.
 
 ## Structure
 
@@ -23,7 +24,7 @@ VBuilding/
 │  │  ├─ VBuilding.HttpApi.Host/           Web API, JWT, Swagger, CORS
 │  │  └─ VBuilding.DbMigrator/             Console app for migrations + seeding
 │  └─ test/
-└─ frontend/                    React 18 + Vite + MUI 5 (admin web)
+└─ frontend/                    React 18 + Vite + MUI 5 + react-i18next (admin web)
 ```
 
 Dependency flow: `Domain ← Application ← HttpApi.Host` and `Domain ← EntityFrameworkCore ← HttpApi.Host`. The domain layer knows nothing about EF Core or HTTP.
@@ -80,6 +81,26 @@ Adding a permission means adding a constant and declaring it in the provider —
 **Default roles** (created by DbMigrator): `admin` (full access), `manager` (building operations and user management), `security` (read residents and vehicles), `technician` (read apartments), `resident` (resident app). Permissions can be adjusted directly on the *Roles & permissions* screen.
 
 ABP also provides out of the box: soft delete, audit logging (who created/modified/deleted what and when), account lockout after repeated failed logins, and a consistent error contract for clients.
+
+## Internationalization
+
+Both layers ship with English and Vietnamese, and adding a language means adding files, not touching code.
+
+**Backend** — every user-facing string lives in `VBuilding.Domain/Localization/VBuilding/{en,vi}.json`: permission names, business error messages, Excel template headers and the default floor name. Code only references keys:
+
+```csharp
+throw new UserFriendlyException(L["InvalidUserNameOrPassword"]);
+throw new BusinessException(VBuildingDomainErrorCodes.PlateNumberAlreadyExists).WithData("0", plate);
+```
+
+The culture comes from the `Accept-Language` header, so the same endpoint returns Vietnamese or English messages — and the generated Excel templates follow suit. The Excel importer accepts both Vietnamese and English labels for status, gender and resident type, so a sheet filled in either language works.
+
+**Frontend** — react-i18next with `src/i18n/locales/{en,vi}.json`. The language is detected from the browser on first visit, then remembered in `localStorage`; a switcher sits in the top bar and on the login screen. The axios client sends the selected language as `Accept-Language`, keeping server messages in sync with the UI.
+
+**Adding a language** (e.g. Korean):
+
+1. Copy `en.json` to `ko.json` in both `VBuilding.Domain/Localization/VBuilding/` and `frontend/src/i18n/locales/`, then translate the values.
+2. Register it in `VBuildingDomainModule` (`options.Languages.Add(new LanguageInfo("ko", "ko", "한국어"))`) and in `frontend/src/i18n/index.js` (`SUPPORTED_LANGUAGES` plus the `resources` map).
 
 ## Resident & apartment module
 

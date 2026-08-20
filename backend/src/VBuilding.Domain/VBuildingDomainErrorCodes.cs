@@ -1,8 +1,8 @@
 namespace VBuilding;
 
 /// <summary>
-/// Mã lỗi nghiệp vụ. ABP tự tra cứu chuỗi hiển thị trong file localization theo mã này,
-/// nên client nhận được thông báo đúng ngôn ngữ mà không cần hardcode ở backend.
+/// Business error codes. ABP looks the display text up in the localization files by these codes,
+/// so clients receive the message in their own language without hard-coding it in the backend.
 /// </summary>
 public static class VBuildingDomainErrorCodes
 {

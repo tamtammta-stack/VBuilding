@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using VBuilding.Buildings;
+using VBuilding.Localization;
 using VBuilding.Permissions;
 using VBuilding.Pets;
 using VBuilding.Residents;
@@ -17,8 +19,8 @@ using Volo.Abp.PermissionManagement;
 namespace VBuilding.Data;
 
 /// <summary>
-/// Tạo vai trò mặc định kèm bộ quyền, và dữ liệu demo (tòa nhà, tầng, căn hộ, cư dân, xe).
-/// Chạy được nhiều lần: bản ghi đã tồn tại thì bỏ qua.
+/// Creates the default roles with their permissions plus demo data (building, floors, apartments, residents, vehicles).
+/// Safe to run repeatedly: existing records are skipped.
 /// </summary>
 public class VBuildingDataSeederContributor : IDataSeedContributor, ITransientDependency
 {
@@ -35,6 +37,7 @@ public class VBuildingDataSeederContributor : IDataSeedContributor, ITransientDe
     private readonly IRepository<Pet, Guid> _petRepository;
     private readonly IGuidGenerator _guidGenerator;
     private readonly ICurrentTenant _currentTenant;
+    private readonly IStringLocalizer<VBuildingResource> _localizer;
 
     public ILogger<VBuildingDataSeederContributor> Logger { get; set; }
 
@@ -49,7 +52,8 @@ public class VBuildingDataSeederContributor : IDataSeedContributor, ITransientDe
         IRepository<Vehicle, Guid> vehicleRepository,
         IRepository<Pet, Guid> petRepository,
         IGuidGenerator guidGenerator,
-        ICurrentTenant currentTenant)
+        ICurrentTenant currentTenant,
+        IStringLocalizer<VBuildingResource> localizer)
     {
         _roleManager = roleManager;
         _roleRepository = roleRepository;
@@ -62,6 +66,7 @@ public class VBuildingDataSeederContributor : IDataSeedContributor, ITransientDe
         _petRepository = petRepository;
         _guidGenerator = guidGenerator;
         _currentTenant = currentTenant;
+        _localizer = localizer;
         Logger = NullLogger<VBuildingDataSeederContributor>.Instance;
     }
 
@@ -74,7 +79,7 @@ public class VBuildingDataSeederContributor : IDataSeedContributor, ITransientDe
         }
     }
 
-    // ---------------- vai trò & quyền ----------------
+    // ---------------- Roles & permissions ----------------
 
     private static readonly (string Name, string[] Permissions)[] RoleDefinitions =
     {
@@ -131,7 +136,7 @@ public class VBuildingDataSeederContributor : IDataSeedContributor, ITransientDe
                     IsPublic = true
                 };
                 (await _roleManager.CreateAsync(role)).CheckErrors();
-                Logger.LogInformation("Đã tạo vai trò {Role}", name);
+                Logger.LogInformation("Created role {Role}", name);
             }
 
             foreach (var permission in permissions)
@@ -139,7 +144,7 @@ public class VBuildingDataSeederContributor : IDataSeedContributor, ITransientDe
         }
     }
 
-    // ---------------- dữ liệu demo ----------------
+    // ---------------- Demo data ----------------
 
     private async Task SeedDemoBuildingAsync()
     {
@@ -155,7 +160,7 @@ public class VBuildingDataSeederContributor : IDataSeedContributor, ITransientDe
         for (var level = 1; level <= 3; level++)
         {
             var floor = await _floorRepository.InsertAsync(
-                new Floor(_guidGenerator.Create(), _currentTenant.Id, building.Id, $"Tầng {level}", level),
+                new Floor(_guidGenerator.Create(), _currentTenant.Id, building.Id, _localizer["DefaultFloorName", level], level),
                 autoSave: true);
 
             for (var i = 1; i <= 4; i++)
@@ -178,7 +183,7 @@ public class VBuildingDataSeederContributor : IDataSeedContributor, ITransientDe
         };
         await _residentRepository.InsertManyAsync(residents, autoSave: true);
 
-        // Trạng thái căn hộ phải khớp với nhân khẩu vừa tạo.
+        // Apartment status must match the residents just created.
         ordered[0].SetStatus(ApartmentStatus.Occupied);
         ordered[1].SetStatus(ApartmentStatus.Occupied);
         ordered[2].SetStatus(ApartmentStatus.Renting);
@@ -205,7 +210,7 @@ public class VBuildingDataSeederContributor : IDataSeedContributor, ITransientDe
                 Breed = "Poodle", Color = "Nâu", VaccinatedAt = DateTime.UtcNow.AddMonths(-2)
             }, autoSave: true);
 
-        Logger.LogInformation("Đã tạo dữ liệu demo cho tòa nhà {Building}", building.Name);
+        Logger.LogInformation("Created demo data for building {Building}", building.Name);
     }
 
     private Resident NewResident(Guid apartmentId, string fullName, string phone, Gender gender,

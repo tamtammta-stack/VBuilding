@@ -7,7 +7,7 @@ export function AuthProvider({ children }) {
   const [auth, setAuth] = useState(() => loadAuth());
   const [loading, setLoading] = useState(true);
 
-  // Khi mở lại trang: xác thực token còn hiệu lực và làm mới profile/quyền.
+  // On reload: verify the token is still valid and refresh the profile and permissions.
   useEffect(() => {
     let mounted = true;
     async function bootstrap() {
@@ -48,7 +48,7 @@ export function AuthProvider({ children }) {
     return data;
   }
 
-  // Token là JWT stateless nên đăng xuất chỉ cần xóa ở client.
+  // Tokens are stateless JWTs, so signing out only needs to clear the client state.
   function logout() {
     clearAuth();
     setAuth(null);
@@ -79,6 +79,6 @@ export function AuthProvider({ children }) {
 
 export function useAuth() {
   const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error('useAuth phải được dùng bên trong AuthProvider');
+  if (!ctx) throw new Error('useAuth must be used inside an AuthProvider');
   return ctx;
 }

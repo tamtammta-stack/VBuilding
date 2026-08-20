@@ -15,13 +15,15 @@ import {
 } from '@mui/material';
 import DownloadIcon from '@mui/icons-material/Download';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import api, { errorMessage } from '../api/client';
 
 /**
- * Dialog nhập Excel dùng chung cho căn hộ và cư dân.
+ * Excel import dialog shared by the apartment and resident screens.
  * kind: 'apartments' | 'residents'
  */
-export default function ImportDialog({ open, onClose, buildingId, kind, title, onDone }) {
+export default function ImportDialog({ open, onClose, buildingId, kind, onDone }) {
+  const { t } = useTranslation();
   const [file, setFile] = useState(null);
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
@@ -39,7 +41,7 @@ export default function ImportDialog({ open, onClose, buildingId, kind, title, o
       const url = URL.createObjectURL(response.data);
       const link = document.createElement('a');
       link.href = url;
-      link.download = kind === 'apartments' ? 'mau-can-ho.xlsx' : 'mau-cu-dan.xlsx';
+      link.download = kind === 'apartments' ? 'apartments-template.xlsx' : 'residents-template.xlsx';
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -51,7 +53,7 @@ export default function ImportDialog({ open, onClose, buildingId, kind, title, o
 
   async function upload() {
     if (!file) {
-      setError('Chưa chọn file.');
+      setError(t('import.chooseFile'));
       return;
     }
     setUploading(true);
@@ -71,30 +73,32 @@ export default function ImportDialog({ open, onClose, buildingId, kind, title, o
     }
   }
 
+  function handleClose() {
+    reset();
+    onClose();
+  }
+
   return (
-    <Dialog
-      open={open}
-      onClose={() => {
-        reset();
-        onClose();
-      }}
-      fullWidth
-      maxWidth="sm"
-    >
-      <DialogTitle>{title}</DialogTitle>
+    <Dialog open={open} onClose={handleClose} fullWidth maxWidth="sm">
+      <DialogTitle>
+        {kind === 'apartments' ? t('import.apartmentsTitle') : t('import.residentsTitle')}
+      </DialogTitle>
       <DialogContent dividers>
         <Stack spacing={2}>
           <Typography variant="body2" color="text.secondary">
-            Tải file mẫu, điền dữ liệu rồi tải lên. Dòng lỗi sẽ được liệt kê, các dòng hợp lệ vẫn
-            được lưu.
+            {t('import.hint')}
           </Typography>
 
-          <Button startIcon={<DownloadIcon />} onClick={downloadTemplate} sx={{ alignSelf: 'flex-start' }}>
-            Tải file mẫu
+          <Button
+            startIcon={<DownloadIcon />}
+            onClick={downloadTemplate}
+            sx={{ alignSelf: 'flex-start' }}
+          >
+            {t('import.downloadTemplate')}
           </Button>
 
           <Button variant="outlined" component="label" sx={{ alignSelf: 'flex-start' }}>
-            {file ? file.name : 'Chọn file .xlsx'}
+            {file ? file.name : t('import.chooseFile')}
             <input
               hidden
               type="file"
@@ -110,8 +114,12 @@ export default function ImportDialog({ open, onClose, buildingId, kind, title, o
 
           {result && (
             <Alert severity={result.errors.length > 0 ? 'warning' : 'success'}>
-              Đã xử lý {result.totalRows} dòng: thành công {result.successCount}, bỏ qua{' '}
-              {result.skippedCount}, lỗi {result.errors.length}.
+              {t('import.result', {
+                total: result.totalRows,
+                success: result.successCount,
+                skipped: result.skippedCount,
+                errors: result.errors.length,
+              })}
             </Alert>
           )}
 
@@ -119,15 +127,15 @@ export default function ImportDialog({ open, onClose, buildingId, kind, title, o
             <Table size="small">
               <TableHead>
                 <TableRow>
-                  <TableCell width={80}>Dòng</TableCell>
-                  <TableCell>Lỗi</TableCell>
+                  <TableCell width={80}>{t('import.row')}</TableCell>
+                  <TableCell>{t('import.error')}</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
-                {result.errors.map((e) => (
-                  <TableRow key={e.row}>
-                    <TableCell>{e.row}</TableCell>
-                    <TableCell>{e.message}</TableCell>
+                {result.errors.map((rowError) => (
+                  <TableRow key={rowError.row}>
+                    <TableCell>{rowError.row}</TableCell>
+                    <TableCell>{rowError.message}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -136,16 +144,9 @@ export default function ImportDialog({ open, onClose, buildingId, kind, title, o
         </Stack>
       </DialogContent>
       <DialogActions>
-        <Button
-          onClick={() => {
-            reset();
-            onClose();
-          }}
-        >
-          Đóng
-        </Button>
+        <Button onClick={handleClose}>{t('common.close')}</Button>
         <Button variant="contained" onClick={upload} disabled={uploading || !buildingId}>
-          {uploading ? 'Đang tải lên...' : 'Tải lên'}
+          {uploading ? t('import.uploading') : t('import.upload')}
         </Button>
       </DialogActions>
     </Dialog>

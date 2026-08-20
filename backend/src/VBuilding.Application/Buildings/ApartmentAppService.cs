@@ -55,7 +55,7 @@ public class ApartmentAppService : VBuildingAppService
         return new PagedResultDto<ApartmentDto>(totalCount, items);
     }
 
-    /// <summary>Danh sách rút gọn toàn bộ căn hộ của một tòa — dùng cho dropdown.</summary>
+    /// <summary>All apartments of a building in a lightweight shape, for dropdowns.</summary>
     public async Task<ListResultDto<ApartmentLookupDto>> GetLookupAsync(Guid buildingId)
     {
         var apartments = await _apartmentRepository.GetQueryableAsync();
@@ -75,7 +75,7 @@ public class ApartmentAppService : VBuildingAppService
         return new ListResultDto<ApartmentLookupDto>(await AsyncExecuter.ToListAsync(query));
     }
 
-    /// <summary>Chi tiết căn hộ kèm nhân khẩu, xe và thú cưng.</summary>
+    /// <summary>Apartment details including residents, vehicles and pets.</summary>
     public async Task<ApartmentDetailDto> GetAsync(Guid id)
     {
         var query = await BuildListQueryAsync(new GetApartmentListDto());
@@ -132,7 +132,7 @@ public class ApartmentAppService : VBuildingAppService
         var floor = await _floorRepository.GetAsync(input.FloorId);
 
         if (floor.BuildingId != apartment.BuildingId)
-            throw new UserFriendlyException(L["Không thể chuyển căn hộ sang tòa nhà khác."]);
+            throw new UserFriendlyException(L["CannotMoveApartmentToAnotherBuilding"]);
 
         await _apartmentManager.ChangeCodeAsync(apartment, input.Code);
         apartment.MoveToFloor(floor.Id).SetStatus(input.Status);
@@ -146,7 +146,7 @@ public class ApartmentAppService : VBuildingAppService
     [Authorize(VBuildingPermissions.Apartments.Delete)]
     public async Task DeleteAsync(Guid id)
     {
-        // Soft delete không lan xuống bản ghi con nên phải chặn khi còn dữ liệu liên quan.
+        // Soft delete does not cascade to child records, so block deletion while related data still exists.
         if (await _residentRepository.AnyAsync(r => r.ApartmentId == id))
             throw new BusinessException(VBuildingDomainErrorCodes.ApartmentHasResidents);
 
@@ -161,7 +161,7 @@ public class ApartmentAppService : VBuildingAppService
 
     // ---------------- helpers ----------------
 
-    /// <summary>Query gộp sẵn tên tòa/tầng và thông tin liên hệ chính để tránh N+1.</summary>
+    /// <summary>Query that already joins building/floor names and primary-contact info to avoid N+1.</summary>
     private async Task<IQueryable<ApartmentDto>> BuildListQueryAsync(GetApartmentListDto input)
     {
         var apartments = await _apartmentRepository.GetQueryableAsync();

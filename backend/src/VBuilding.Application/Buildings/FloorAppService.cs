@@ -70,14 +70,14 @@ public class FloorAppService : VBuildingAppService
     }
 
     /// <summary>
-    /// Sinh hàng loạt tầng và căn hộ theo dải tầng. Bản ghi đã tồn tại được bỏ qua
-    /// nên có thể chạy lại nhiều lần mà không sợ trùng.
+    /// Bulk-creates floors and apartments over a range of levels. Existing records are skipped,
+    /// so it can be run repeatedly without creating duplicates.
     /// </summary>
     [Authorize(VBuildingPermissions.Floors.Create)]
     public async Task<GenerateFloorsResultDto> GenerateAsync(GenerateFloorsDto input)
     {
         if (input.ToLevel < input.FromLevel)
-            throw new UserFriendlyException(L["Tầng kết thúc phải lớn hơn hoặc bằng tầng bắt đầu."]);
+            throw new UserFriendlyException(L["InvalidFloorRange"]);
 
         var building = await _buildingRepository.GetAsync(input.BuildingId);
 
@@ -95,7 +95,7 @@ public class FloorAppService : VBuildingAppService
         {
             if (!existingFloors.TryGetValue(level, out var floor))
             {
-                floor = new Floor(GuidGenerator.Create(), CurrentTenant.Id, building.Id, $"Tầng {level}", level);
+                floor = new Floor(GuidGenerator.Create(), CurrentTenant.Id, building.Id, L["DefaultFloorName", level], level);
                 await _floorRepository.InsertAsync(floor, autoSave: true);
                 existingFloors[level] = floor;
                 created++;

@@ -83,7 +83,7 @@ public class ResidentAppService : VBuildingAppService
         var resident = await _residentRepository.GetAsync(id);
         var previousApartmentId = resident.ApartmentId;
 
-        // Cho phép chuyển cư dân sang căn hộ khác.
+        // Residents may be moved to another apartment.
         var apartment = await _apartmentRepository.GetAsync(input.ApartmentId);
         resident.MoveToApartment(apartment.Id).SetFullName(input.FullName);
         MapToEntity(input, resident);
@@ -112,7 +112,7 @@ public class ResidentAppService : VBuildingAppService
     }
 
     /// <summary>
-    /// Tạo tài khoản đăng nhập app cư dân, gán vai trò "resident" và bắt đổi mật khẩu ở lần đầu.
+    /// Creates a resident-app login, assigns the "resident" role and forces a password change on first sign-in.
     /// </summary>
     [Authorize(VBuildingPermissions.Residents.ManageAccount)]
     public async Task<Guid> CreateAccountAsync(Guid id, CreateResidentAccountDto input)

@@ -40,7 +40,7 @@ public class VehicleManager : DomainService
         vehicle.SetOwner(apartmentId, residentId);
     }
 
-    /// <summary>Biển số là duy nhất trong phạm vi tenant (query filter của ABP đã lo phần tenant).</summary>
+    /// <summary>Plate numbers are unique per tenant (ABP's query filter already scopes to the tenant).</summary>
     private async Task CheckPlateNumberAsync(string plate, Guid? excludedId = null)
     {
         var exists = await _vehicleRepository.AnyAsync(v =>

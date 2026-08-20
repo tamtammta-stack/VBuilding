@@ -5,8 +5,8 @@ using Microsoft.Extensions.Configuration;
 namespace VBuilding.EntityFrameworkCore;
 
 /// <summary>
-/// Chỉ phục vụ lệnh `dotnet ef migrations ...` ở design time.
-/// Chuỗi kết nối được đọc từ appsettings.json của project DbMigrator.
+/// Only used by `dotnet ef migrations ...` at design time.
+/// The connection string is read from the DbMigrator project's appsettings.json.
 /// </summary>
 public class VBuildingDbContextFactory : IDesignTimeDbContextFactory<VBuildingDbContext>
 {

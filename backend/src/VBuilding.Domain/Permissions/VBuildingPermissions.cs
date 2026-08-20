@@ -1,8 +1,8 @@
 namespace VBuilding.Permissions;
 
 /// <summary>
-/// Tên permission dùng chung cho cả PermissionDefinitionProvider (tầng Application),
-/// [Authorize] trên các AppService và phần seed dữ liệu (tầng Domain).
+/// Permission names shared by the PermissionDefinitionProvider (application layer),
+/// the [Authorize] attributes on app services and the data seeder (domain layer).
 /// </summary>
 public static class VBuildingPermissions
 {
@@ -61,7 +61,7 @@ public static class VBuildingPermissions
     }
 }
 
-/// <summary>Vai trò mặc định được tạo sẵn khi seed.</summary>
+/// <summary>Default roles created during seeding.</summary>
 public static class VBuildingRoles
 {
     public const string Admin = "admin";

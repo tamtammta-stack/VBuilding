@@ -3,7 +3,7 @@ using Volo.Abp.Application.Services;
 
 namespace VBuilding;
 
-/// <summary>Base class cho mọi AppService: gắn sẵn localization resource của dự án.</summary>
+/// <summary>Base class for every app service; wires up the project's localization resource.</summary>
 public abstract class VBuildingAppService : ApplicationService
 {
     protected VBuildingAppService()

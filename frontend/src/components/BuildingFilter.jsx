@@ -1,12 +1,14 @@
 import { MenuItem, TextField } from '@mui/material';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import api from '../api/client';
 
 /**
- * Dropdown chọn tòa nhà dùng chung cho các màn hình master data.
- * Tự chọn tòa đầu tiên để màn hình luôn có dữ liệu ngay khi mở.
+ * Building picker shared by the master-data screens.
+ * It selects the first building automatically so a screen always has data on open.
  */
 export default function BuildingFilter({ value, onChange, allowAll = false, sx }) {
+  const { t } = useTranslation();
   const [buildings, setBuildings] = useState([]);
 
   useEffect(() => {
@@ -26,22 +28,22 @@ export default function BuildingFilter({ value, onChange, allowAll = false, sx }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Chưa nạp xong danh sách thì chưa render select để tránh cảnh báo "out-of-range value" của MUI.
+  // Render nothing until the list arrives, otherwise MUI warns about an out-of-range value.
   if (buildings.length === 0) return null;
 
   return (
     <TextField
       select
       size="small"
-      label="Tòa nhà"
+      label={t('nav.buildings')}
       value={buildings.some((b) => b.id === value) ? value : ''}
       onChange={(e) => onChange(e.target.value || null)}
       sx={{ minWidth: 220, ...sx }}
     >
-      {allowAll && <MenuItem value="">Tất cả</MenuItem>}
-      {buildings.map((b) => (
-        <MenuItem key={b.id} value={b.id}>
-          {b.name}
+      {allowAll && <MenuItem value="">{t('common.all')}</MenuItem>}
+      {buildings.map((building) => (
+        <MenuItem key={building.id} value={building.id}>
+          {building.name}
         </MenuItem>
       ))}
     </TextField>

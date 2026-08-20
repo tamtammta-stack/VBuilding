@@ -7,7 +7,7 @@ public class JwtOptions
     public string Issuer { get; set; } = "VBuilding";
     public string Audience { get; set; } = "VBuilding.Clients";
 
-    /// <summary>Tối thiểu 32 ký tự. Ở production phải đặt qua biến môi trường/User Secrets.</summary>
+    /// <summary>At least 32 characters. In production set it through environment variables or User Secrets.</summary>
     public string Key { get; set; } = default!;
 
     public int AccessTokenMinutes { get; set; } = 60;

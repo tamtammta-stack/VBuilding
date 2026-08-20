@@ -25,7 +25,7 @@ public class VBuildingEntityFrameworkCoreModule : AbpModule
     {
         context.Services.AddAbpDbContext<VBuildingDbContext>(options =>
         {
-            // Sinh sẵn repository mặc định cho mọi entity, kể cả entity của các module ABP.
+            // Generate default repositories for every entity, including those of the ABP modules.
             options.AddDefaultRepositories(includeAllEntities: true);
         });
 

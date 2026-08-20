@@ -4,7 +4,7 @@ using Volo.Abp.MultiTenancy;
 
 namespace VBuilding.Pets;
 
-/// <summary>Thú cưng đăng ký theo căn hộ (phục vụ nội quy, phí và quản lý an toàn).</summary>
+/// <summary>Pet registered to an apartment (for house rules, fees and safety management).</summary>
 public class Pet : FullAuditedAggregateRoot<Guid>, IMultiTenant
 {
     public Guid? TenantId { get; set; }

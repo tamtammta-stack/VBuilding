@@ -31,7 +31,7 @@ public class ApartmentDetailDto : ApartmentDto
     public List<PetDto> Pets { get; set; } = new();
 }
 
-/// <summary>Bản rút gọn để đổ vào dropdown, không phân trang.</summary>
+/// <summary>Lightweight shape for dropdowns; not paged.</summary>
 public class ApartmentLookupDto : EntityDto<Guid>
 {
     public string Code { get; set; } = default!;
@@ -54,7 +54,7 @@ public class GetApartmentListDto : PagedAndSortedResultRequestDto
     public Guid? FloorId { get; set; }
     public ApartmentStatus? Status { get; set; }
 
-    /// <summary>Tìm theo mã căn, tên hoặc số điện thoại cư dân.</summary>
+    /// <summary>Search by apartment code, resident name or phone number.</summary>
     public string? Filter { get; set; }
 }
 

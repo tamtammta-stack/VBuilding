@@ -7,8 +7,8 @@ using Serilog.Events;
 namespace VBuilding.DbMigrator;
 
 /// <summary>
-/// Chạy migration + seed dữ liệu rồi thoát. Tách khỏi API để việc khởi động service
-/// không bao giờ tự đổi schema database ở môi trường production.
+/// Runs migrations, seeds data, then exits. Kept out of the API so starting the service
+/// never changes the database schema on its own in production.
 /// </summary>
 public class Program
 {

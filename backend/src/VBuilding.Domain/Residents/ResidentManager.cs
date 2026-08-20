@@ -5,8 +5,8 @@ using VBuilding.Buildings;
 namespace VBuilding.Residents;
 
 /// <summary>
-/// Quy tắc quanh nhân khẩu: mỗi căn chỉ một đầu mối liên hệ chính,
-/// và trạng thái căn hộ luôn phản ánh đúng số người đang cư trú.
+/// Rules around residents: one primary contact per apartment,
+/// and the apartment status always reflects how many people actually live there.
 /// </summary>
 public class ResidentManager : DomainService
 {
@@ -24,7 +24,7 @@ public class ResidentManager : DomainService
     public Resident Create(Guid apartmentId, string fullName, ResidentType type) =>
         new(GuidGenerator.Create(), CurrentTenant.Id, apartmentId, fullName, type);
 
-    /// <summary>Gán cờ liên hệ chính và gỡ cờ của những người còn lại trong cùng căn hộ.</summary>
+    /// <summary>Sets the primary-contact flag and clears it on everyone else in the same apartment.</summary>
     public async Task SetPrimaryContactAsync(Resident resident, bool isPrimary)
     {
         resident.SetPrimaryContact(isPrimary);
@@ -39,7 +39,7 @@ public class ResidentManager : DomainService
         await _residentRepository.UpdateManyAsync(others);
     }
 
-    /// <summary>Cập nhật lại trạng thái căn hộ sau khi thêm/sửa/xóa/chuyển cư dân.</summary>
+    /// <summary>Refreshes the apartment status after a resident is added, edited, deleted or moved.</summary>
     public async Task SyncApartmentStatusAsync(Guid apartmentId)
     {
         var apartment = await _apartmentRepository.FindAsync(apartmentId);

@@ -17,14 +17,16 @@ import {
   Typography,
 } from '@mui/material';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import api, { errorMessage } from '../api/client';
 import { P } from '../api/permissions';
 import { useAuth } from '../context/AuthContext';
 
 const emptyForm = { name: '', adminEmailAddress: '', adminPassword: '' };
 
-/** Dùng module TenantManagement của ABP: /api/multi-tenancy/tenants */
+/** Backed by ABP's TenantManagement module: /api/multi-tenancy/tenants */
 export default function TenantsPage() {
+  const { t } = useTranslation();
   const { can } = useAuth();
 
   const [tenants, setTenants] = useState([]);
@@ -54,11 +56,11 @@ export default function TenantsPage() {
     <Stack spacing={2}>
       <Stack direction="row" alignItems="center" spacing={2}>
         <Typography variant="h5" fontWeight={700} sx={{ flexGrow: 1 }}>
-          Tenant (khách hàng SaaS)
+          {t('tenants.title')}
         </Typography>
         {can(P.tenants.create) && (
           <Button variant="contained" onClick={() => setForm({ ...emptyForm })}>
-            Thêm tenant
+            {t('tenants.add')}
           </Button>
         )}
       </Stack>
@@ -69,17 +71,17 @@ export default function TenantsPage() {
         <Table size="small">
           <TableHead>
             <TableRow>
-              <TableCell>Tên tenant</TableCell>
+              <TableCell>{t('tenants.name')}</TableCell>
               <TableCell>Id</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
-            {tenants.map((t) => (
-              <TableRow key={t.id} hover>
-                <TableCell>{t.name}</TableCell>
+            {tenants.map((tenant) => (
+              <TableRow key={tenant.id} hover>
+                <TableCell>{tenant.name}</TableCell>
                 <TableCell>
                   <Typography variant="caption" color="text.secondary">
-                    {t.id}
+                    {tenant.id}
                   </Typography>
                 </TableCell>
               </TableRow>
@@ -87,7 +89,7 @@ export default function TenantsPage() {
             {tenants.length === 0 && (
               <TableRow>
                 <TableCell colSpan={2} align="center">
-                  Không có dữ liệu
+                  {t('common.noData')}
                 </TableCell>
               </TableRow>
             )}
@@ -96,24 +98,24 @@ export default function TenantsPage() {
       </TableContainer>
 
       <Dialog open={Boolean(form)} onClose={() => setForm(null)} fullWidth maxWidth="xs">
-        <DialogTitle>Thêm tenant</DialogTitle>
+        <DialogTitle>{t('tenants.add')}</DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ mt: 1 }}>
             <TextField
-              label="Tên tenant"
-              helperText="Dùng để đăng nhập, vd: demo"
+              label={t('tenants.name')}
+              helperText={t('tenants.nameHint')}
               value={form?.name ?? ''}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
               required
             />
             <TextField
-              label="Email quản trị viên"
+              label={t('tenants.adminEmail')}
               value={form?.adminEmailAddress ?? ''}
               onChange={(e) => setForm({ ...form, adminEmailAddress: e.target.value })}
               required
             />
             <TextField
-              label="Mật khẩu quản trị viên"
+              label={t('tenants.adminPassword')}
               type="password"
               value={form?.adminPassword ?? ''}
               onChange={(e) => setForm({ ...form, adminPassword: e.target.value })}
@@ -122,9 +124,9 @@ export default function TenantsPage() {
           </Stack>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setForm(null)}>Hủy</Button>
+          <Button onClick={() => setForm(null)}>{t('common.cancel')}</Button>
           <Button variant="contained" onClick={create}>
-            Tạo
+            {t('common.create')}
           </Button>
         </DialogActions>
       </Dialog>

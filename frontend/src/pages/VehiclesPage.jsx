@@ -27,10 +27,11 @@ import AddIcon from '@mui/icons-material/Add';
 import DeleteIcon from '@mui/icons-material/Delete';
 import EditIcon from '@mui/icons-material/Edit';
 import { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import api, { errorMessage, paging } from '../api/client';
-import { P } from '../api/permissions';
 import BuildingFilter from '../components/BuildingFilter';
-import { VehicleType, formatDate, options } from '../api/enums';
+import { VehicleTypeValues, enumOptions, formatDate } from '../api/enums';
+import { P } from '../api/permissions';
 import { useAuth } from '../context/AuthContext';
 
 const emptyForm = {
@@ -48,13 +49,13 @@ const emptyForm = {
 };
 
 export default function VehiclesPage() {
+  const { t } = useTranslation();
   const { can } = useAuth();
 
   const [buildingId, setBuildingId] = useState(null);
   const [apartments, setApartments] = useState([]);
   const [residents, setResidents] = useState([]);
   const [filters, setFilters] = useState({ type: '' });
-  // keyword = đang gõ, search = đã bấm Enter. Tách ra để không gọi API mỗi ký tự.
   const [keyword, setKeyword] = useState('');
   const [search, setSearch] = useState('');
   const [data, setData] = useState({ items: [], totalCount: 0 });
@@ -62,6 +63,8 @@ export default function VehiclesPage() {
   const [pageSize, setPageSize] = useState(25);
   const [error, setError] = useState('');
   const [form, setForm] = useState(null);
+
+  const typeOptions = enumOptions(t, 'vehicleType', VehicleTypeValues);
 
   const load = useCallback(async () => {
     if (!buildingId) return;
@@ -93,7 +96,7 @@ export default function VehiclesPage() {
       .catch(() => setApartments([]));
   }, [buildingId]);
 
-  // Danh sách chủ xe chỉ lấy trong đúng căn hộ đang chọn.
+  // Owner candidates are limited to the residents of the selected apartment.
   useEffect(() => {
     if (!form?.apartmentId) {
       setResidents([]);
@@ -123,7 +126,7 @@ export default function VehiclesPage() {
   }
 
   async function remove(vehicle) {
-    if (!window.confirm(`Xóa xe ${vehicle.plateNumber}?`)) return;
+    if (!window.confirm(t('vehicles.confirmDelete', { plate: vehicle.plateNumber }))) return;
     try {
       await api.delete(`/api/app/vehicle/${vehicle.id}`);
       load();
@@ -136,7 +139,7 @@ export default function VehiclesPage() {
     <Stack spacing={2}>
       <Stack direction="row" alignItems="center" spacing={2}>
         <Typography variant="h5" fontWeight={700} sx={{ flexGrow: 1 }}>
-          Xe đăng ký
+          {t('vehicles.title')}
         </Typography>
         {can(P.vehicles.create) && (
           <Button
@@ -145,7 +148,7 @@ export default function VehiclesPage() {
             onClick={() => setForm({ ...emptyForm, apartmentId: apartments[0]?.id ?? '' })}
             disabled={apartments.length === 0}
           >
-            Đăng ký xe
+            {t('vehicles.add')}
           </Button>
         )}
       </Stack>
@@ -154,29 +157,37 @@ export default function VehiclesPage() {
         <Stack direction="row" spacing={2} flexWrap="wrap" useFlexGap>
           <BuildingFilter
             value={buildingId}
-            onChange={(id) => { setBuildingId(id); setPage(0); setKeyword(''); setSearch(''); }}
+            onChange={(id) => {
+              setBuildingId(id);
+              setPage(0);
+              setKeyword('');
+              setSearch('');
+            }}
           />
 
           <TextField
             select
             size="small"
-            label="Loại xe"
+            label={t('vehicles.type')}
             value={filters.type}
-            onChange={(e) => { setFilters({ ...filters, type: e.target.value }); setPage(0); }}
-            sx={{ minWidth: 160 }}
+            onChange={(e) => {
+              setFilters({ ...filters, type: e.target.value });
+              setPage(0);
+            }}
+            sx={{ minWidth: 170 }}
           >
-            <MenuItem value="">Tất cả</MenuItem>
-            {options(VehicleType).map((o) => (
-              <MenuItem key={o.value} value={o.value}>
-                {o.label}
+            <MenuItem value="">{t('common.all')}</MenuItem>
+            {typeOptions.map((option) => (
+              <MenuItem key={option.value} value={option.value}>
+                {option.label}
               </MenuItem>
             ))}
           </TextField>
 
           <TextField
             size="small"
-            label="Tìm kiếm"
-            placeholder="Biển số, mã thẻ hoặc mã căn (Enter để tìm)"
+            label={t('common.search')}
+            placeholder={t('vehicles.searchPlaceholder')}
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             onKeyDown={(e) => {
@@ -184,7 +195,7 @@ export default function VehiclesPage() {
               setPage(0);
               setSearch(keyword);
             }}
-            sx={{ minWidth: 260 }}
+            sx={{ minWidth: 280 }}
           />
         </Stack>
       </Paper>
@@ -195,46 +206,46 @@ export default function VehiclesPage() {
         <Table size="small">
           <TableHead>
             <TableRow>
-              <TableCell>Biển số</TableCell>
-              <TableCell>Loại</TableCell>
-              <TableCell>Căn hộ</TableCell>
-              <TableCell>Chủ xe</TableCell>
-              <TableCell>Thẻ</TableCell>
-              <TableCell>Hết hạn</TableCell>
-              <TableCell>Trạng thái</TableCell>
-              <TableCell align="right">Thao tác</TableCell>
+              <TableCell>{t('vehicles.plateNumber')}</TableCell>
+              <TableCell>{t('vehicles.type')}</TableCell>
+              <TableCell>{t('vehicles.apartment')}</TableCell>
+              <TableCell>{t('vehicles.owner')}</TableCell>
+              <TableCell>{t('vehicles.card')}</TableCell>
+              <TableCell>{t('vehicles.expiry')}</TableCell>
+              <TableCell>{t('common.status')}</TableCell>
+              <TableCell align="right">{t('common.actions')}</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
-            {data.items.map((v) => (
-              <TableRow key={v.id} hover>
+            {data.items.map((vehicle) => (
+              <TableRow key={vehicle.id} hover>
                 <TableCell>
-                  <strong>{v.plateNumber}</strong>
+                  <strong>{vehicle.plateNumber}</strong>
                 </TableCell>
-                <TableCell>{VehicleType[v.type]}</TableCell>
-                <TableCell>{v.apartmentCode}</TableCell>
-                <TableCell>{v.residentName ?? '—'}</TableCell>
-                <TableCell>{v.cardNumber ?? '—'}</TableCell>
-                <TableCell>{formatDate(v.expiredAt)}</TableCell>
+                <TableCell>{t(`enums.vehicleType.${vehicle.type}`)}</TableCell>
+                <TableCell>{vehicle.apartmentCode}</TableCell>
+                <TableCell>{vehicle.residentName ?? t('common.notAvailable')}</TableCell>
+                <TableCell>{vehicle.cardNumber ?? t('common.notAvailable')}</TableCell>
+                <TableCell>{formatDate(vehicle.expiredAt)}</TableCell>
                 <TableCell>
                   <Chip
                     size="small"
-                    label={v.isActive ? 'Đang dùng' : 'Ngừng'}
-                    color={v.isActive ? 'success' : 'default'}
+                    label={vehicle.isActive ? t('vehicles.inUse') : t('vehicles.stopped')}
+                    color={vehicle.isActive ? 'success' : 'default'}
                   />
                 </TableCell>
                 <TableCell align="right">
                   {can(P.vehicles.edit) && (
-                    <Tooltip title="Sửa">
+                    <Tooltip title={t('common.edit')}>
                       <IconButton
                         size="small"
                         onClick={() =>
                           setForm({
                             ...emptyForm,
-                            ...v,
-                            residentId: v.residentId ?? '',
-                            registeredAt: v.registeredAt?.slice(0, 10) ?? '',
-                            expiredAt: v.expiredAt?.slice(0, 10) ?? '',
+                            ...vehicle,
+                            residentId: vehicle.residentId ?? '',
+                            registeredAt: vehicle.registeredAt?.slice(0, 10) ?? '',
+                            expiredAt: vehicle.expiredAt?.slice(0, 10) ?? '',
                           })
                         }
                       >
@@ -243,8 +254,8 @@ export default function VehiclesPage() {
                     </Tooltip>
                   )}
                   {can(P.vehicles.delete) && (
-                    <Tooltip title="Xóa">
-                      <IconButton size="small" color="error" onClick={() => remove(v)}>
+                    <Tooltip title={t('common.delete')}>
+                      <IconButton size="small" color="error" onClick={() => remove(vehicle)}>
                         <DeleteIcon fontSize="small" />
                       </IconButton>
                     </Tooltip>
@@ -255,7 +266,7 @@ export default function VehiclesPage() {
             {data.items.length === 0 && (
               <TableRow>
                 <TableCell colSpan={8} align="center">
-                  Không có dữ liệu
+                  {t('common.noData')}
                 </TableCell>
               </TableRow>
             )}
@@ -266,50 +277,53 @@ export default function VehiclesPage() {
           component="div"
           count={data.totalCount}
           page={page}
-          onPageChange={(_, p) => setPage(p)}
+          onPageChange={(_, next) => setPage(next)}
           rowsPerPage={pageSize}
-          onRowsPerPageChange={(e) => { setPageSize(Number(e.target.value)); setPage(0); }}
+          onRowsPerPageChange={(e) => {
+            setPageSize(Number(e.target.value));
+            setPage(0);
+          }}
           rowsPerPageOptions={[25, 50, 100]}
-          labelRowsPerPage="Số dòng"
+          labelRowsPerPage={t('common.rowsPerPage')}
         />
       </TableContainer>
 
       <Dialog open={Boolean(form)} onClose={() => setForm(null)} fullWidth maxWidth="sm">
-        <DialogTitle>{form?.id ? 'Sửa thông tin xe' : 'Đăng ký xe'}</DialogTitle>
+        <DialogTitle>{form?.id ? t('vehicles.edit') : t('vehicles.add')}</DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ mt: 1 }}>
             <TextField
               select
-              label="Căn hộ"
+              label={t('vehicles.apartment')}
               value={form?.apartmentId ?? ''}
               onChange={(e) => setForm({ ...form, apartmentId: e.target.value, residentId: '' })}
               required
             >
-              {apartments.map((a) => (
-                <MenuItem key={a.id} value={a.id}>
-                  {a.code} — {a.floorName}
+              {apartments.map((apartment) => (
+                <MenuItem key={apartment.id} value={apartment.id}>
+                  {apartment.code} — {apartment.floorName}
                 </MenuItem>
               ))}
             </TextField>
 
             <TextField
               select
-              label="Chủ xe"
-              helperText="Có thể bỏ trống nếu quản lý theo căn hộ"
+              label={t('vehicles.owner')}
+              helperText={t('vehicles.ownerHint')}
               value={residents.some((r) => r.id === form?.residentId) ? form.residentId : ''}
               onChange={(e) => setForm({ ...form, residentId: e.target.value })}
             >
-              <MenuItem value="">Không chỉ định</MenuItem>
-              {residents.map((r) => (
-                <MenuItem key={r.id} value={r.id}>
-                  {r.fullName}
+              <MenuItem value="">{t('vehicles.noOwner')}</MenuItem>
+              {residents.map((resident) => (
+                <MenuItem key={resident.id} value={resident.id}>
+                  {resident.fullName}
                 </MenuItem>
               ))}
             </TextField>
 
             <Stack direction="row" spacing={2}>
               <TextField
-                label="Biển số"
+                label={t('vehicles.plateNumber')}
                 value={form?.plateNumber ?? ''}
                 onChange={(e) => setForm({ ...form, plateNumber: e.target.value })}
                 required
@@ -317,14 +331,14 @@ export default function VehiclesPage() {
               />
               <TextField
                 select
-                label="Loại xe"
+                label={t('vehicles.type')}
                 value={form?.type ?? 0}
                 onChange={(e) => setForm({ ...form, type: Number(e.target.value) })}
                 fullWidth
               >
-                {options(VehicleType).map((o) => (
-                  <MenuItem key={o.value} value={o.value}>
-                    {o.label}
+                {typeOptions.map((option) => (
+                  <MenuItem key={option.value} value={option.value}>
+                    {option.label}
                   </MenuItem>
                 ))}
               </TextField>
@@ -332,13 +346,13 @@ export default function VehiclesPage() {
 
             <Stack direction="row" spacing={2}>
               <TextField
-                label="Hãng xe"
+                label={t('vehicles.brand')}
                 value={form?.brand ?? ''}
                 onChange={(e) => setForm({ ...form, brand: e.target.value })}
                 fullWidth
               />
               <TextField
-                label="Màu"
+                label={t('vehicles.color')}
                 value={form?.color ?? ''}
                 onChange={(e) => setForm({ ...form, color: e.target.value })}
                 fullWidth
@@ -347,13 +361,13 @@ export default function VehiclesPage() {
 
             <Stack direction="row" spacing={2}>
               <TextField
-                label="Mã thẻ/RFID"
+                label={t('vehicles.cardNumber')}
                 value={form?.cardNumber ?? ''}
                 onChange={(e) => setForm({ ...form, cardNumber: e.target.value })}
                 fullWidth
               />
               <TextField
-                label="Ngày hết hạn"
+                label={t('vehicles.expiry')}
                 type="date"
                 InputLabelProps={{ shrink: true }}
                 value={form?.expiredAt ?? ''}
@@ -363,7 +377,7 @@ export default function VehiclesPage() {
             </Stack>
 
             <TextField
-              label="Ghi chú"
+              label={t('vehicles.note')}
               multiline
               rows={2}
               value={form?.note ?? ''}
@@ -377,14 +391,14 @@ export default function VehiclesPage() {
                   onChange={(e) => setForm({ ...form, isActive: e.target.checked })}
                 />
               }
-              label="Đang sử dụng"
+              label={t('vehicles.inUseLabel')}
             />
           </Stack>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setForm(null)}>Hủy</Button>
+          <Button onClick={() => setForm(null)}>{t('common.cancel')}</Button>
           <Button variant="contained" onClick={save}>
-            Lưu
+            {t('common.save')}
           </Button>
         </DialogActions>
       </Dialog>

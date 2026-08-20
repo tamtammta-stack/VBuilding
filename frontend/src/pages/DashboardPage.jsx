@@ -1,13 +1,15 @@
 import { Card, CardContent, Chip, Grid, Stack, Typography } from '@mui/material';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext';
 
 export default function DashboardPage() {
+  const { t } = useTranslation();
   const { user, roles, permissions } = useAuth();
 
   return (
     <Stack spacing={3}>
       <Typography variant="h5" fontWeight={700}>
-        Xin chào, {user?.name ?? user?.userName}
+        {t('dashboard.greeting', { name: user?.name ?? user?.userName })}
       </Typography>
 
       <Grid container spacing={2}>
@@ -15,9 +17,11 @@ export default function DashboardPage() {
           <Card>
             <CardContent>
               <Typography variant="overline" color="text.secondary">
-                Phạm vi
+                {t('dashboard.scope')}
               </Typography>
-              <Typography variant="h6">{user?.tenantId ? 'Tenant' : 'Host (toàn hệ thống)'}</Typography>
+              <Typography variant="h6">
+                {user?.tenantId ? t('dashboard.tenant') : t('dashboard.host')}
+              </Typography>
             </CardContent>
           </Card>
         </Grid>
@@ -26,11 +30,16 @@ export default function DashboardPage() {
           <Card>
             <CardContent>
               <Typography variant="overline" color="text.secondary">
-                Vai trò
+                {t('dashboard.roles')}
               </Typography>
               <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap sx={{ mt: 1 }}>
-                {roles.map((r) => (
-                  <Chip key={r} label={r} color={r === 'admin' ? 'error' : 'primary'} size="small" />
+                {roles.map((role) => (
+                  <Chip
+                    key={role}
+                    label={role}
+                    color={role === 'admin' ? 'error' : 'primary'}
+                    size="small"
+                  />
                 ))}
               </Stack>
             </CardContent>
@@ -41,7 +50,7 @@ export default function DashboardPage() {
           <Card>
             <CardContent>
               <Typography variant="overline" color="text.secondary">
-                Số quyền được cấp
+                {t('dashboard.permissionCount')}
               </Typography>
               <Typography variant="h6">{permissions.length}</Typography>
             </CardContent>
@@ -52,16 +61,16 @@ export default function DashboardPage() {
       <Card>
         <CardContent>
           <Typography variant="subtitle1" fontWeight={600} gutterBottom>
-            Quyền hiện tại
+            {t('dashboard.currentPermissions')}
           </Typography>
           <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
             {permissions.length === 0 && (
               <Typography variant="body2" color="text.secondary">
-                Tài khoản chưa được cấp quyền nào.
+                {t('dashboard.noPermissions')}
               </Typography>
             )}
-            {permissions.map((p) => (
-              <Chip key={p} label={p} size="small" variant="outlined" />
+            {permissions.map((permission) => (
+              <Chip key={permission} label={permission} size="small" variant="outlined" />
             ))}
           </Stack>
         </CardContent>

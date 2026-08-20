@@ -1,4 +1,5 @@
 import axios from 'axios';
+import i18n from '../i18n';
 
 const baseURL = import.meta.env.VITE_API_URL || 'https://localhost:44300';
 
@@ -23,16 +24,18 @@ export function clearAuth() {
 
 const api = axios.create({ baseURL });
 
-// Gắn access token vào mọi request.
 api.interceptors.request.use((config) => {
   const auth = loadAuth();
   if (auth?.accessToken) {
     config.headers.Authorization = `Bearer ${auth.accessToken}`;
   }
+  // ABP resolves the request culture from this header, so server messages and
+  // generated Excel templates come back in the language the user picked.
+  config.headers['Accept-Language'] = i18n.language || 'vi';
   return config;
 });
 
-// Access token hết hạn -> tự refresh một lần rồi gọi lại request.
+// When the access token expires, refresh once and replay the original request.
 let refreshing = null;
 
 api.interceptors.response.use(
@@ -64,19 +67,19 @@ api.interceptors.response.use(
 );
 
 /**
- * ABP trả lỗi theo dạng { error: { code, message, details, validationErrors } }.
- * Hàm này gom về một chuỗi để hiển thị.
+ * ABP returns errors as { error: { code, message, details, validationErrors } }.
+ * This flattens them into a single string for display.
  */
-export function errorMessage(error, fallback = 'Đã có lỗi xảy ra.') {
+export function errorMessage(error, fallback) {
   const abpError = error?.response?.data?.error;
   if (abpError) {
     const validation = abpError.validationErrors?.map((v) => v.message).join(' ');
     return [abpError.message, abpError.details, validation].filter(Boolean).join(' — ');
   }
-  return error?.message || fallback;
+  return error?.message || fallback || i18n.t('common.unknownError');
 }
 
-/** Chuyển page/pageSize của MUI sang SkipCount/MaxResultCount của ABP. */
+/** Translates MUI's page/pageSize into ABP's SkipCount/MaxResultCount. */
 export function paging(page, pageSize) {
   return { SkipCount: page * pageSize, MaxResultCount: pageSize };
 }

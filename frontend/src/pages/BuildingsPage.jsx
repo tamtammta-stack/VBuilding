@@ -11,9 +11,11 @@ import {
   Typography,
 } from '@mui/material';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import api, { errorMessage } from '../api/client';
 
 export default function BuildingsPage() {
+  const { t } = useTranslation();
   const [buildings, setBuildings] = useState([]);
   const [error, setError] = useState('');
 
@@ -27,7 +29,7 @@ export default function BuildingsPage() {
   return (
     <Stack spacing={2}>
       <Typography variant="h5" fontWeight={700}>
-        Tòa nhà
+        {t('buildings.title')}
       </Typography>
 
       {error && <Alert severity="error">{error}</Alert>}
@@ -36,27 +38,27 @@ export default function BuildingsPage() {
         <Table size="small">
           <TableHead>
             <TableRow>
-              <TableCell>Mã</TableCell>
-              <TableCell>Tên tòa nhà</TableCell>
-              <TableCell>Địa chỉ</TableCell>
-              <TableCell align="right">Số tầng</TableCell>
-              <TableCell align="right">Số căn hộ</TableCell>
+              <TableCell>{t('buildings.code')}</TableCell>
+              <TableCell>{t('buildings.name')}</TableCell>
+              <TableCell>{t('buildings.address')}</TableCell>
+              <TableCell align="right">{t('buildings.floorCount')}</TableCell>
+              <TableCell align="right">{t('buildings.apartmentCount')}</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
-            {buildings.map((b) => (
-              <TableRow key={b.id} hover>
-                <TableCell>{b.code}</TableCell>
-                <TableCell>{b.name}</TableCell>
-                <TableCell>{b.address}</TableCell>
-                <TableCell align="right">{b.numberOfFloors}</TableCell>
-                <TableCell align="right">{b.apartmentCount}</TableCell>
+            {buildings.map((building) => (
+              <TableRow key={building.id} hover>
+                <TableCell>{building.code}</TableCell>
+                <TableCell>{building.name}</TableCell>
+                <TableCell>{building.address}</TableCell>
+                <TableCell align="right">{building.numberOfFloors}</TableCell>
+                <TableCell align="right">{building.apartmentCount}</TableCell>
               </TableRow>
             ))}
             {buildings.length === 0 && (
               <TableRow>
                 <TableCell colSpan={5} align="center">
-                  Không có dữ liệu
+                  {t('common.noData')}
                 </TableCell>
               </TableRow>
             )}

@@ -49,7 +49,7 @@ public class VehicleAppService : VBuildingAppService
                ?? throw new EntityNotFoundException(typeof(Vehicle), id);
     }
 
-    /// <summary>Tra cứu nhanh theo biển số — dùng cho bảo vệ ở cổng.</summary>
+    /// <summary>Quick lookup by plate number, used by security staff at the gate.</summary>
     public async Task<VehicleDto?> GetByPlateNumberAsync(string plateNumber)
     {
         var plate = Vehicle.NormalizePlateNumber(plateNumber);

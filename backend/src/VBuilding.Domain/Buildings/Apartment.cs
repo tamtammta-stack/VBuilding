@@ -38,7 +38,7 @@ public class Apartment : FullAuditedAggregateRoot<Guid>, IMultiTenant
         return this;
     }
 
-    /// <summary>Chuyển tầng trong cùng một tòa nhà.</summary>
+    /// <summary>Moves the apartment to another floor within the same building.</summary>
     public Apartment MoveToFloor(Guid floorId)
     {
         FloorId = floorId;
@@ -52,8 +52,8 @@ public class Apartment : FullAuditedAggregateRoot<Guid>, IMultiTenant
     }
 
     /// <summary>
-    /// Trạng thái suy ra từ nhân khẩu đang cư trú. Căn đang sửa chữa được giữ nguyên
-    /// vì đó là quyết định vận hành, không phải hệ quả của dữ liệu cư dân.
+    /// Status derived from the people currently living there. An apartment under repair is left untouched
+    /// because that is an operational decision, not a consequence of resident data.
     /// </summary>
     public Apartment SyncStatus(bool hasActiveResident, bool hasTenantResident)
     {

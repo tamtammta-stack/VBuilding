@@ -30,7 +30,7 @@ public class CreateUpdateBuildingDto
     public bool IsActive { get; set; } = true;
 }
 
-// ---------------- Tầng ----------------
+// ---------------- Floors ----------------
 
 public class FloorDto : EntityDto<Guid>
 {
@@ -48,17 +48,17 @@ public class CreateUpdateFloorDto
     [Range(-10, 200)] public int Level { get; set; }
 }
 
-/// <summary>Sinh nhanh nhiều tầng (và căn hộ) khi khởi tạo tòa nhà.</summary>
+/// <summary>Bulk-creates floors (and apartments) when setting up a building.</summary>
 public class GenerateFloorsDto
 {
     [Required] public Guid BuildingId { get; set; }
     [Range(-10, 200)] public int FromLevel { get; set; } = 1;
     [Range(-10, 200)] public int ToLevel { get; set; } = 10;
 
-    /// <summary>Số căn mỗi tầng; 0 = chỉ tạo tầng.</summary>
+    /// <summary>Apartments per floor; 0 creates floors only.</summary>
     [Range(0, 50)] public int ApartmentsPerFloor { get; set; }
 
-    /// <summary>Tiền tố mã căn hộ, vd "A" sinh ra A01.01, A01.02...</summary>
+    /// <summary>Apartment code prefix, e.g. "A" produces A01.01, A01.02...</summary>
     [StringLength(10)] public string CodePrefix { get; set; } = "A";
 }
 

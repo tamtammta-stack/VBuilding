@@ -53,11 +53,11 @@ public class GetResidentListDto : PagedAndSortedResultRequestDto
     public ResidentType? Type { get; set; }
     public bool? IsActive { get; set; }
 
-    /// <summary>Tìm theo tên, số điện thoại, CCCD hoặc mã căn hộ.</summary>
+    /// <summary>Search by name, phone number, national id or apartment code.</summary>
     public string? Filter { get; set; }
 }
 
-/// <summary>Tạo tài khoản đăng nhập app cư dân cho một nhân khẩu.</summary>
+/// <summary>Creates a resident-app login for a person.</summary>
 public class CreateResidentAccountDto
 {
     [Required, StringLength(64, MinimumLength = 3)] public string UserName { get; set; } = default!;

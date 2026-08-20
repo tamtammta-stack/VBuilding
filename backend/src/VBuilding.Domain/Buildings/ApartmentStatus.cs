@@ -2,15 +2,15 @@ namespace VBuilding.Buildings;
 
 public enum ApartmentStatus
 {
-    /// <summary>Trống</summary>
+    /// <summary>Vacant</summary>
     Vacant = 0,
 
-    /// <summary>Chủ hộ đang ở</summary>
+    /// <summary>Owner lives here</summary>
     Occupied = 1,
 
-    /// <summary>Đang cho thuê</summary>
+    /// <summary>Rented out</summary>
     Renting = 2,
 
-    /// <summary>Đang sửa chữa</summary>
+    /// <summary>Under repair</summary>
     UnderRepair = 3
 }

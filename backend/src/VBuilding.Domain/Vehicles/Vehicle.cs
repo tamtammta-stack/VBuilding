@@ -9,7 +9,7 @@ public class Vehicle : FullAuditedAggregateRoot<Guid>, IMultiTenant
     public Guid? TenantId { get; set; }
     public Guid ApartmentId { get; private set; }
 
-    /// <summary>Cư dân đứng tên xe; bỏ trống nếu chỉ quản lý theo căn hộ.</summary>
+    /// <summary>Resident who owns the vehicle; leave empty to track it at apartment level only.</summary>
     public Guid? ResidentId { get; private set; }
 
     public string PlateNumber { get; private set; }
@@ -17,7 +17,7 @@ public class Vehicle : FullAuditedAggregateRoot<Guid>, IMultiTenant
     public string? Brand { get; set; }
     public string? Color { get; set; }
 
-    /// <summary>Mã thẻ từ/RFID cấp cho xe.</summary>
+    /// <summary>Access card / RFID tag issued to the vehicle.</summary>
     public string? CardNumber { get; set; }
 
     public DateTime? RegisteredAt { get; set; }
@@ -40,7 +40,7 @@ public class Vehicle : FullAuditedAggregateRoot<Guid>, IMultiTenant
         SetPlateNumber(plateNumber);
     }
 
-    /// <summary>Biển số luôn được chuẩn hóa để so sánh và tra cứu ở cổng không bị lệch.</summary>
+    /// <summary>Plate numbers are always normalized so comparisons and gate lookups never mismatch.</summary>
     public Vehicle SetPlateNumber(string plateNumber)
     {
         PlateNumber = NormalizePlateNumber(

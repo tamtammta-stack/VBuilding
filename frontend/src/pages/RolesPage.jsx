@@ -16,15 +16,17 @@ import {
   Typography,
 } from '@mui/material';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import api, { errorMessage } from '../api/client';
 import { P } from '../api/permissions';
 import { useAuth } from '../context/AuthContext';
 
 /**
- * Ma trận phân quyền dùng module PermissionManagement của ABP:
+ * Permission matrix backed by ABP's PermissionManagement module:
  * GET/PUT /api/permission-management/permissions?providerName=R&providerKey={roleName}
  */
 export default function RolesPage() {
+  const { t } = useTranslation();
   const { can } = useAuth();
 
   const [roles, setRoles] = useState([]);
@@ -88,7 +90,7 @@ export default function RolesPage() {
         { params: { providerName: 'R', providerKey: selected.name } },
       );
 
-      setMessage({ type: 'success', text: 'Đã lưu phân quyền.' });
+      setMessage({ type: 'success', text: t('roles.saved') });
       selectRole(selected);
     } catch (e) {
       setMessage({ type: 'error', text: errorMessage(e) });
@@ -98,7 +100,7 @@ export default function RolesPage() {
   return (
     <Stack spacing={2}>
       <Typography variant="h5" fontWeight={700}>
-        Vai trò &amp; phân quyền
+        {t('roles.title')}
       </Typography>
 
       {message && <Alert severity={message.type}>{message.text}</Alert>}
@@ -118,8 +120,8 @@ export default function RolesPage() {
                       primary={
                         <Stack direction="row" spacing={1} alignItems="center">
                           <span>{r.name}</span>
-                          {r.isStatic && <Chip label="Hệ thống" size="small" />}
-                          {r.isDefault && <Chip label="Mặc định" size="small" color="primary" />}
+                          {r.isStatic && <Chip label={t('roles.system')} size="small" />}
+                          {r.isDefault && <Chip label={t('roles.default')} size="small" color="primary" />}
                         </Stack>
                       }
                     />
@@ -133,7 +135,7 @@ export default function RolesPage() {
         <Grid item xs={12} md={8}>
           <Card>
             <CardContent>
-              {!selected && <Typography>Chọn một vai trò để xem quyền.</Typography>}
+              {!selected && <Typography>{t('roles.selectRole')}</Typography>}
 
               {selected && (
                 <>
@@ -143,7 +145,7 @@ export default function RolesPage() {
                     </Typography>
                     {can(P.roles.managePermissions) && (
                       <Button variant="contained" onClick={save}>
-                        Lưu phân quyền
+                        {t('roles.savePermissions')}
                       </Button>
                     )}
                   </Stack>

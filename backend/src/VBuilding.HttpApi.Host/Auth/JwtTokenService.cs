@@ -10,8 +10,8 @@ using Volo.Abp.Security.Claims;
 namespace VBuilding.Auth;
 
 /// <summary>
-/// Phát hành JWT với đúng bộ claim mà ABP hiểu (AbpClaimTypes), nhờ đó ICurrentUser,
-/// ICurrentTenant và IPermissionChecker hoạt động bình thường mà không cần OpenIddict.
+/// Issues JWTs carrying the claim types ABP understands (AbpClaimTypes), so that ICurrentUser,
+/// ICurrentTenant and IPermissionChecker keep working without OpenIddict.
 /// </summary>
 public class JwtTokenService : ITransientDependency
 {
@@ -56,7 +56,7 @@ public class JwtTokenService : ITransientDependency
         return CreateToken(claims, DateTime.UtcNow.AddDays(_options.RefreshTokenDays));
     }
 
-    /// <summary>Đọc refresh token và trả về userId nếu hợp lệ.</summary>
+    /// <summary>Validates a refresh token and returns the user id when it is valid.</summary>
     public Guid? ValidateRefreshToken(string refreshToken)
     {
         try

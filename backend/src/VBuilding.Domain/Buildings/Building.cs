@@ -4,7 +4,7 @@ using Volo.Abp.MultiTenancy;
 
 namespace VBuilding.Buildings;
 
-/// <summary>Tòa nhà / block. Là aggregate root gốc của toàn bộ dữ liệu vận hành.</summary>
+/// <summary>A building or block; the root aggregate every piece of operational data hangs from.</summary>
 public class Building : FullAuditedAggregateRoot<Guid>, IMultiTenant
 {
     public Guid? TenantId { get; set; }

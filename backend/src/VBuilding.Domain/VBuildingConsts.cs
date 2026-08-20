@@ -5,7 +5,7 @@ public static class VBuildingConsts
     public const string DbTablePrefix = "App";
     public const string? DbSchema = null;
 
-    /// <summary>Tài khoản quản trị được ABP tạo ở lần seed đầu tiên (đổi ngay sau khi đăng nhập).</summary>
+    /// <summary>Admin account created by ABP on the first seed run; change it right after signing in.</summary>
     public const string AdminEmailDefaultValue = "admin@vbuilding.local";
     public const string AdminPasswordDefaultValue = "1q2w3E*";
 

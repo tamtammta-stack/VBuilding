@@ -1,15 +1,17 @@
 import { Alert, Button, Card, CardContent, Stack, TextField, Typography } from '@mui/material';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import api, { errorMessage } from '../api/client';
 
 export default function ChangePasswordPage() {
+  const { t } = useTranslation();
   const [form, setForm] = useState({ currentPassword: '', newPassword: '', confirm: '' });
   const [message, setMessage] = useState(null);
 
   async function submit(e) {
     e.preventDefault();
     if (form.newPassword !== form.confirm) {
-      setMessage({ type: 'error', text: 'Xác nhận mật khẩu không khớp.' });
+      setMessage({ type: 'error', text: t('auth.passwordMismatch') });
       return;
     }
     try {
@@ -17,10 +19,10 @@ export default function ChangePasswordPage() {
         currentPassword: form.currentPassword,
         newPassword: form.newPassword,
       });
-      setMessage({ type: 'success', text: 'Đổi mật khẩu thành công.' });
+      setMessage({ type: 'success', text: t('auth.passwordChanged') });
       setForm({ currentPassword: '', newPassword: '', confirm: '' });
-    } catch (e2) {
-      setMessage({ type: 'error', text: errorMessage(e2) });
+    } catch (error) {
+      setMessage({ type: 'error', text: errorMessage(error) });
     }
   }
 
@@ -28,7 +30,7 @@ export default function ChangePasswordPage() {
     <Card sx={{ maxWidth: 480 }}>
       <CardContent>
         <Typography variant="h6" fontWeight={700} gutterBottom>
-          Đổi mật khẩu
+          {t('common.changePassword')}
         </Typography>
 
         {message && (
@@ -40,28 +42,28 @@ export default function ChangePasswordPage() {
         <form onSubmit={submit}>
           <Stack spacing={2}>
             <TextField
-              label="Mật khẩu hiện tại"
+              label={t('auth.currentPassword')}
               type="password"
               value={form.currentPassword}
               onChange={(e) => setForm({ ...form, currentPassword: e.target.value })}
               required
             />
             <TextField
-              label="Mật khẩu mới"
+              label={t('auth.newPassword')}
               type="password"
               value={form.newPassword}
               onChange={(e) => setForm({ ...form, newPassword: e.target.value })}
               required
             />
             <TextField
-              label="Xác nhận mật khẩu mới"
+              label={t('auth.confirmPassword')}
               type="password"
               value={form.confirm}
               onChange={(e) => setForm({ ...form, confirm: e.target.value })}
               required
             />
             <Button type="submit" variant="contained">
-              Cập nhật
+              {t('auth.update')}
             </Button>
           </Stack>
         </form>

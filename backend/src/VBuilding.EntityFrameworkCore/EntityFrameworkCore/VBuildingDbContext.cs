@@ -18,9 +18,9 @@ using Volo.Abp.TenantManagement.EntityFrameworkCore;
 namespace VBuilding.EntityFrameworkCore;
 
 /// <summary>
-/// DbContext dùng chung cho cả nghiệp vụ và các module ABP (Identity, PermissionManagement,
-/// TenantManagement, FeatureManagement, SettingManagement) để mọi thứ nằm trong một database.
-/// ABP tự áp filter multi-tenant và soft delete cho các entity kế thừa base class tương ứng.
+/// A single DbContext shared by the business entities and the ABP modules (Identity, PermissionManagement,
+/// TenantManagement, FeatureManagement, SettingManagement) so everything lives in one database.
+/// ABP applies multi-tenant and soft-delete filters to entities deriving from the matching base classes.
 /// </summary>
 [ConnectionStringName("Default")]
 [ReplaceDbContext(typeof(IIdentityDbContext))]
@@ -30,7 +30,7 @@ public class VBuildingDbContext :
     IIdentityDbContext,
     ITenantManagementDbContext
 {
-    // --- nghiệp vụ ---
+    // --- Business entities ---
     public DbSet<Building> Buildings { get; set; }
     public DbSet<Floor> Floors { get; set; }
     public DbSet<Apartment> Apartments { get; set; }

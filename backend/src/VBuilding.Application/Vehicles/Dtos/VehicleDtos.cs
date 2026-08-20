@@ -42,6 +42,6 @@ public class GetVehicleListDto : PagedAndSortedResultRequestDto
     public Guid? ApartmentId { get; set; }
     public VehicleType? Type { get; set; }
 
-    /// <summary>Tìm theo biển số, mã thẻ hoặc mã căn hộ.</summary>
+    /// <summary>Search by plate number, card number or apartment code.</summary>
     public string? Filter { get; set; }
 }

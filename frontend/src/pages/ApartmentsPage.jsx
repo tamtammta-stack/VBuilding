@@ -29,30 +29,33 @@ import EditIcon from '@mui/icons-material/Edit';
 import UploadFileIcon from '@mui/icons-material/UploadFile';
 import ViewListIcon from '@mui/icons-material/ViewList';
 import { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import api, { errorMessage, paging } from '../api/client';
-import { P } from '../api/permissions';
 import BuildingFilter from '../components/BuildingFilter';
 import ImportDialog from '../components/ImportDialog';
-import { ApartmentStatus, ApartmentStatusColor, ResidentType, VehicleType, options } from '../api/enums';
+import { ApartmentStatusColor, ApartmentStatusValues, enumOptions } from '../api/enums';
+import { P } from '../api/permissions';
 import { useAuth } from '../context/AuthContext';
 
 const emptyForm = { floorId: '', code: '', area: 0, bedroomCount: 1, status: 1 };
 
 export default function ApartmentsPage() {
+  const { t } = useTranslation();
   const { can } = useAuth();
 
   const [buildingId, setBuildingId] = useState(null);
   const [floors, setFloors] = useState([]);
   const [filters, setFilters] = useState({ floorId: '', status: '' });
-  // keyword = đang gõ, search = đã bấm Enter. Tách ra để không gọi API mỗi ký tự.
+  // keyword = what the user is typing, search = what was submitted with Enter.
   const [keyword, setKeyword] = useState('');
   const [search, setSearch] = useState('');
   const [data, setData] = useState({ items: [], totalCount: 0 });
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(25);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
 
-  const [form, setForm] = useState(null); // { id?, ...emptyForm }
+  const [form, setForm] = useState(null);
   const [detail, setDetail] = useState(null);
   const [importOpen, setImportOpen] = useState(false);
   const [generateOpen, setGenerateOpen] = useState(false);
@@ -62,6 +65,8 @@ export default function ApartmentsPage() {
     apartmentsPerFloor: 4,
     codePrefix: 'A',
   });
+
+  const statusOptions = enumOptions(t, 'apartmentStatus', ApartmentStatusValues);
 
   const load = useCallback(async () => {
     if (!buildingId) return;
@@ -96,7 +101,11 @@ export default function ApartmentsPage() {
 
   async function save() {
     try {
-      const payload = { ...form, area: Number(form.area) || 0, bedroomCount: Number(form.bedroomCount) || 0 };
+      const payload = {
+        ...form,
+        area: Number(form.area) || 0,
+        bedroomCount: Number(form.bedroomCount) || 0,
+      };
       if (form.id) await api.put(`/api/app/apartment/${form.id}`, payload);
       else await api.post('/api/app/apartment', payload);
       setForm(null);
@@ -107,7 +116,7 @@ export default function ApartmentsPage() {
   }
 
   async function remove(apartment) {
-    if (!window.confirm(`Xóa căn hộ ${apartment.code}?`)) return;
+    if (!window.confirm(t('apartments.confirmDelete', { code: apartment.code }))) return;
     try {
       await api.delete(`/api/app/apartment/${apartment.id}`);
       load();
@@ -136,7 +145,12 @@ export default function ApartmentsPage() {
       });
       setGenerateOpen(false);
       setError('');
-      alert(`Đã tạo ${result.createdCount} bản ghi, bỏ qua ${result.skippedCount} bản ghi đã tồn tại.`);
+      setNotice(
+        t('apartments.generateResult', {
+          created: result.createdCount,
+          skipped: result.skippedCount,
+        }),
+      );
       load();
     } catch (e) {
       setError(errorMessage(e));
@@ -147,22 +161,22 @@ export default function ApartmentsPage() {
     <Stack spacing={2}>
       <Stack direction="row" alignItems="center" spacing={2} flexWrap="wrap" useFlexGap>
         <Typography variant="h5" fontWeight={700} sx={{ flexGrow: 1 }}>
-          Căn hộ
+          {t('apartments.title')}
         </Typography>
 
         {can(P.apartments.create) && (
           <>
             <Button startIcon={<UploadFileIcon />} onClick={() => setImportOpen(true)}>
-              Nhập Excel
+              {t('apartments.importExcel')}
             </Button>
-            <Button onClick={() => setGenerateOpen(true)}>Sinh tầng/căn hàng loạt</Button>
+            <Button onClick={() => setGenerateOpen(true)}>{t('apartments.generate')}</Button>
             <Button
               variant="contained"
               startIcon={<AddIcon />}
               onClick={() => setForm({ ...emptyForm, floorId: floors[0]?.id ?? '' })}
               disabled={floors.length === 0}
             >
-              Thêm căn hộ
+              {t('apartments.add')}
             </Button>
           </>
         )}
@@ -172,21 +186,29 @@ export default function ApartmentsPage() {
         <Stack direction="row" spacing={2} flexWrap="wrap" useFlexGap>
           <BuildingFilter
             value={buildingId}
-            onChange={(id) => { setBuildingId(id); setPage(0); setKeyword(''); setSearch(''); }}
+            onChange={(id) => {
+              setBuildingId(id);
+              setPage(0);
+              setKeyword('');
+              setSearch('');
+            }}
           />
 
           <TextField
             select
             size="small"
-            label="Tầng"
+            label={t('apartments.floor')}
             value={filters.floorId}
-            onChange={(e) => { setFilters({ ...filters, floorId: e.target.value }); setPage(0); }}
+            onChange={(e) => {
+              setFilters({ ...filters, floorId: e.target.value });
+              setPage(0);
+            }}
             sx={{ minWidth: 150 }}
           >
-            <MenuItem value="">Tất cả</MenuItem>
-            {floors.map((f) => (
-              <MenuItem key={f.id} value={f.id}>
-                {f.name}
+            <MenuItem value="">{t('common.all')}</MenuItem>
+            {floors.map((floor) => (
+              <MenuItem key={floor.id} value={floor.id}>
+                {floor.name}
               </MenuItem>
             ))}
           </TextField>
@@ -194,23 +216,26 @@ export default function ApartmentsPage() {
           <TextField
             select
             size="small"
-            label="Trạng thái"
+            label={t('common.status')}
             value={filters.status}
-            onChange={(e) => { setFilters({ ...filters, status: e.target.value }); setPage(0); }}
-            sx={{ minWidth: 150 }}
+            onChange={(e) => {
+              setFilters({ ...filters, status: e.target.value });
+              setPage(0);
+            }}
+            sx={{ minWidth: 170 }}
           >
-            <MenuItem value="">Tất cả</MenuItem>
-            {options(ApartmentStatus).map((o) => (
-              <MenuItem key={o.value} value={o.value}>
-                {o.label}
+            <MenuItem value="">{t('common.all')}</MenuItem>
+            {statusOptions.map((option) => (
+              <MenuItem key={option.value} value={option.value}>
+                {option.label}
               </MenuItem>
             ))}
           </TextField>
 
           <TextField
             size="small"
-            label="Tìm kiếm"
-            placeholder="Mã căn, tên hoặc SĐT cư dân (Enter để tìm)"
+            label={t('common.search')}
+            placeholder={t('apartments.searchPlaceholder')}
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             onKeyDown={(e) => {
@@ -218,72 +243,79 @@ export default function ApartmentsPage() {
               setPage(0);
               setSearch(keyword);
             }}
-            sx={{ minWidth: 260 }}
+            sx={{ minWidth: 280 }}
           />
         </Stack>
       </Paper>
 
       {error && <Alert severity="error">{error}</Alert>}
+      {notice && (
+        <Alert severity="success" onClose={() => setNotice('')}>
+          {notice}
+        </Alert>
+      )}
 
       <TableContainer component={Paper}>
         <Table size="small">
           <TableHead>
             <TableRow>
-              <TableCell>Mã căn</TableCell>
-              <TableCell>Tầng</TableCell>
-              <TableCell align="right">Diện tích</TableCell>
-              <TableCell align="right">PN</TableCell>
-              <TableCell>Trạng thái</TableCell>
-              <TableCell>Liên hệ chính</TableCell>
-              <TableCell align="right">Nhân khẩu</TableCell>
-              <TableCell align="right">Xe</TableCell>
-              <TableCell align="right">Thao tác</TableCell>
+              <TableCell>{t('apartments.code')}</TableCell>
+              <TableCell>{t('apartments.floor')}</TableCell>
+              <TableCell align="right">{t('apartments.area')}</TableCell>
+              <TableCell align="right">{t('apartments.bedrooms')}</TableCell>
+              <TableCell>{t('common.status')}</TableCell>
+              <TableCell>{t('apartments.primaryContact')}</TableCell>
+              <TableCell align="right">{t('apartments.residents')}</TableCell>
+              <TableCell align="right">{t('apartments.vehicles')}</TableCell>
+              <TableCell align="right">{t('common.actions')}</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
-            {data.items.map((a) => (
-              <TableRow key={a.id} hover>
+            {data.items.map((apartment) => (
+              <TableRow key={apartment.id} hover>
                 <TableCell>
-                  <strong>{a.code}</strong>
+                  <strong>{apartment.code}</strong>
                 </TableCell>
-                <TableCell>{a.floorName}</TableCell>
-                <TableCell align="right">{a.area > 0 ? `${a.area} m²` : ''}</TableCell>
-                <TableCell align="right">{a.bedroomCount || ''}</TableCell>
+                <TableCell>{apartment.floorName}</TableCell>
+                <TableCell align="right">
+                  {apartment.area > 0 ? `${apartment.area} m²` : ''}
+                </TableCell>
+                <TableCell align="right">{apartment.bedroomCount || ''}</TableCell>
                 <TableCell>
                   <Chip
                     size="small"
-                    label={ApartmentStatus[a.status]}
-                    color={ApartmentStatusColor[a.status]}
+                    label={t(`enums.apartmentStatus.${apartment.status}`)}
+                    color={ApartmentStatusColor[apartment.status]}
                   />
                 </TableCell>
                 <TableCell>
-                  {a.primaryContactName}
-                  {a.primaryContactPhone && (
+                  {apartment.primaryContactName}
+                  {apartment.primaryContactPhone && (
                     <Typography variant="caption" color="text.secondary" display="block">
-                      {a.primaryContactPhone}
+                      {apartment.primaryContactPhone}
                     </Typography>
                   )}
                 </TableCell>
-                <TableCell align="right">{a.residentCount}</TableCell>
-                <TableCell align="right">{a.vehicleCount}</TableCell>
+                <TableCell align="right">{apartment.residentCount}</TableCell>
+                <TableCell align="right">{apartment.vehicleCount}</TableCell>
                 <TableCell align="right">
-                  <Tooltip title="Chi tiết">
-                    <IconButton size="small" onClick={() => openDetail(a)}>
+                  <Tooltip title={t('apartments.detail')}>
+                    <IconButton size="small" onClick={() => openDetail(apartment)}>
                       <ViewListIcon fontSize="small" />
                     </IconButton>
                   </Tooltip>
                   {can(P.apartments.edit) && (
-                    <Tooltip title="Sửa">
+                    <Tooltip title={t('common.edit')}>
                       <IconButton
                         size="small"
                         onClick={() =>
                           setForm({
-                            id: a.id,
-                            floorId: a.floorId,
-                            code: a.code,
-                            area: a.area,
-                            bedroomCount: a.bedroomCount,
-                            status: a.status,
+                            id: apartment.id,
+                            floorId: apartment.floorId,
+                            code: apartment.code,
+                            area: apartment.area,
+                            bedroomCount: apartment.bedroomCount,
+                            status: apartment.status,
                           })
                         }
                       >
@@ -292,8 +324,8 @@ export default function ApartmentsPage() {
                     </Tooltip>
                   )}
                   {can(P.apartments.delete) && (
-                    <Tooltip title="Xóa">
-                      <IconButton size="small" color="error" onClick={() => remove(a)}>
+                    <Tooltip title={t('common.delete')}>
+                      <IconButton size="small" color="error" onClick={() => remove(apartment)}>
                         <DeleteIcon fontSize="small" />
                       </IconButton>
                     </Tooltip>
@@ -304,7 +336,7 @@ export default function ApartmentsPage() {
             {data.items.length === 0 && (
               <TableRow>
                 <TableCell colSpan={9} align="center">
-                  Không có dữ liệu
+                  {t('common.noData')}
                 </TableCell>
               </TableRow>
             )}
@@ -315,146 +347,155 @@ export default function ApartmentsPage() {
           component="div"
           count={data.totalCount}
           page={page}
-          onPageChange={(_, p) => setPage(p)}
+          onPageChange={(_, next) => setPage(next)}
           rowsPerPage={pageSize}
-          onRowsPerPageChange={(e) => { setPageSize(Number(e.target.value)); setPage(0); }}
+          onRowsPerPageChange={(e) => {
+            setPageSize(Number(e.target.value));
+            setPage(0);
+          }}
           rowsPerPageOptions={[25, 50, 100]}
-          labelRowsPerPage="Số dòng"
+          labelRowsPerPage={t('common.rowsPerPage')}
         />
       </TableContainer>
 
-      {/* Dialog thêm/sửa căn hộ */}
+      {/* Create / edit apartment */}
       <Dialog open={Boolean(form)} onClose={() => setForm(null)} fullWidth maxWidth="xs">
-        <DialogTitle>{form?.id ? 'Sửa căn hộ' : 'Thêm căn hộ'}</DialogTitle>
+        <DialogTitle>{form?.id ? t('apartments.edit') : t('apartments.add')}</DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ mt: 1 }}>
             <TextField
               select
-              label="Tầng"
+              label={t('apartments.floor')}
               value={form?.floorId ?? ''}
               onChange={(e) => setForm({ ...form, floorId: e.target.value })}
             >
-              {floors.map((f) => (
-                <MenuItem key={f.id} value={f.id}>
-                  {f.name}
+              {floors.map((floor) => (
+                <MenuItem key={floor.id} value={floor.id}>
+                  {floor.name}
                 </MenuItem>
               ))}
             </TextField>
             <TextField
-              label="Mã căn hộ"
+              label={t('apartments.code')}
               value={form?.code ?? ''}
               onChange={(e) => setForm({ ...form, code: e.target.value })}
               required
             />
             <TextField
-              label="Diện tích (m²)"
+              label={`${t('apartments.area')} (m²)`}
               type="number"
               value={form?.area ?? 0}
               onChange={(e) => setForm({ ...form, area: e.target.value })}
             />
             <TextField
-              label="Số phòng ngủ"
+              label={t('apartments.bedroomsFull')}
               type="number"
               value={form?.bedroomCount ?? 0}
               onChange={(e) => setForm({ ...form, bedroomCount: e.target.value })}
             />
             <TextField
               select
-              label="Trạng thái"
+              label={t('common.status')}
               value={form?.status ?? 1}
               onChange={(e) => setForm({ ...form, status: Number(e.target.value) })}
             >
-              {options(ApartmentStatus).map((o) => (
-                <MenuItem key={o.value} value={o.value}>
-                  {o.label}
+              {statusOptions.map((option) => (
+                <MenuItem key={option.value} value={option.value}>
+                  {option.label}
                 </MenuItem>
               ))}
             </TextField>
           </Stack>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setForm(null)}>Hủy</Button>
+          <Button onClick={() => setForm(null)}>{t('common.cancel')}</Button>
           <Button variant="contained" onClick={save}>
-            Lưu
+            {t('common.save')}
           </Button>
         </DialogActions>
       </Dialog>
 
-      {/* Dialog sinh tầng/căn hàng loạt */}
+      {/* Bulk generation */}
       <Dialog open={generateOpen} onClose={() => setGenerateOpen(false)} fullWidth maxWidth="xs">
-        <DialogTitle>Sinh tầng và căn hộ hàng loạt</DialogTitle>
+        <DialogTitle>{t('apartments.generateTitle')}</DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ mt: 1 }}>
             <TextField
-              label="Từ tầng"
+              label={t('apartments.fromLevel')}
               type="number"
               value={generateForm.fromLevel}
               onChange={(e) => setGenerateForm({ ...generateForm, fromLevel: e.target.value })}
             />
             <TextField
-              label="Đến tầng"
+              label={t('apartments.toLevel')}
               type="number"
               value={generateForm.toLevel}
               onChange={(e) => setGenerateForm({ ...generateForm, toLevel: e.target.value })}
             />
             <TextField
-              label="Số căn mỗi tầng"
+              label={t('apartments.perFloor')}
               type="number"
-              helperText="0 = chỉ tạo tầng"
+              helperText={t('apartments.perFloorHint')}
               value={generateForm.apartmentsPerFloor}
-              onChange={(e) => setGenerateForm({ ...generateForm, apartmentsPerFloor: e.target.value })}
+              onChange={(e) =>
+                setGenerateForm({ ...generateForm, apartmentsPerFloor: e.target.value })
+              }
             />
             <TextField
-              label="Tiền tố mã căn"
-              helperText="Ví dụ A sẽ sinh A01.01, A01.02..."
+              label={t('apartments.codePrefix')}
+              helperText={t('apartments.codePrefixHint')}
               value={generateForm.codePrefix}
               onChange={(e) => setGenerateForm({ ...generateForm, codePrefix: e.target.value })}
             />
           </Stack>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setGenerateOpen(false)}>Hủy</Button>
+          <Button onClick={() => setGenerateOpen(false)}>{t('common.cancel')}</Button>
           <Button variant="contained" onClick={generate}>
-            Tạo
+            {t('common.create')}
           </Button>
         </DialogActions>
       </Dialog>
 
-      {/* Dialog chi tiết căn hộ */}
+      {/* Apartment details */}
       <Dialog open={Boolean(detail)} onClose={() => setDetail(null)} fullWidth maxWidth="md">
         <DialogTitle>
-          Căn hộ {detail?.code} — {detail?.buildingName}
+          {t('apartments.detailTitle', { code: detail?.code, building: detail?.buildingName })}
         </DialogTitle>
         <DialogContent dividers>
-          <Stack spacing={1} sx={{ mb: 2 }}>
-            <Typography variant="body2">
-              {detail?.floorName} · {detail?.area} m² · {detail?.bedroomCount} phòng ngủ ·{' '}
-              {ApartmentStatus[detail?.status]}
-            </Typography>
-          </Stack>
+          <Typography variant="body2" sx={{ mb: 2 }}>
+            {t('apartments.summary', {
+              floor: detail?.floorName,
+              area: detail?.area,
+              bedrooms: detail?.bedroomCount,
+              status: t(`enums.apartmentStatus.${detail?.status ?? 0}`),
+            })}
+          </Typography>
 
           <Typography variant="subtitle2" fontWeight={700}>
-            Nhân khẩu ({detail?.residents?.length ?? 0})
+            {t('apartments.residentsCount', { count: detail?.residents?.length ?? 0 })}
           </Typography>
           <Table size="small" sx={{ mb: 2 }}>
             <TableHead>
               <TableRow>
-                <TableCell>Họ tên</TableCell>
-                <TableCell>Loại</TableCell>
-                <TableCell>Điện thoại</TableCell>
-                <TableCell>Tài khoản app</TableCell>
+                <TableCell>{t('residents.fullName')}</TableCell>
+                <TableCell>{t('residents.type')}</TableCell>
+                <TableCell>{t('residents.phone')}</TableCell>
+                <TableCell>{t('apartments.appAccount')}</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
-              {detail?.residents?.map((r) => (
-                <TableRow key={r.id}>
+              {detail?.residents?.map((resident) => (
+                <TableRow key={resident.id}>
                   <TableCell>
-                    {r.fullName}
-                    {r.isPrimaryContact && <Chip size="small" label="Liên hệ chính" sx={{ ml: 1 }} />}
+                    {resident.fullName}
+                    {resident.isPrimaryContact && (
+                      <Chip size="small" label={t('residents.primaryContact')} sx={{ ml: 1 }} />
+                    )}
                   </TableCell>
-                  <TableCell>{ResidentType[r.type]}</TableCell>
-                  <TableCell>{r.phone}</TableCell>
-                  <TableCell>{r.userName ?? '—'}</TableCell>
+                  <TableCell>{t(`enums.residentType.${resident.type}`)}</TableCell>
+                  <TableCell>{resident.phone}</TableCell>
+                  <TableCell>{resident.userName ?? t('common.notAvailable')}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -463,24 +504,24 @@ export default function ApartmentsPage() {
           <Divider sx={{ my: 2 }} />
 
           <Typography variant="subtitle2" fontWeight={700}>
-            Xe ({detail?.vehicles?.length ?? 0})
+            {t('apartments.vehiclesCount', { count: detail?.vehicles?.length ?? 0 })}
           </Typography>
           <Table size="small">
             <TableHead>
               <TableRow>
-                <TableCell>Biển số</TableCell>
-                <TableCell>Loại</TableCell>
-                <TableCell>Chủ xe</TableCell>
-                <TableCell>Thẻ</TableCell>
+                <TableCell>{t('vehicles.plateNumber')}</TableCell>
+                <TableCell>{t('vehicles.type')}</TableCell>
+                <TableCell>{t('apartments.owner')}</TableCell>
+                <TableCell>{t('apartments.card')}</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
-              {detail?.vehicles?.map((v) => (
-                <TableRow key={v.id}>
-                  <TableCell>{v.plateNumber}</TableCell>
-                  <TableCell>{VehicleType[v.type]}</TableCell>
-                  <TableCell>{v.residentName ?? '—'}</TableCell>
-                  <TableCell>{v.cardNumber ?? '—'}</TableCell>
+              {detail?.vehicles?.map((vehicle) => (
+                <TableRow key={vehicle.id}>
+                  <TableCell>{vehicle.plateNumber}</TableCell>
+                  <TableCell>{t(`enums.vehicleType.${vehicle.type}`)}</TableCell>
+                  <TableCell>{vehicle.residentName ?? t('common.notAvailable')}</TableCell>
+                  <TableCell>{vehicle.cardNumber ?? t('common.notAvailable')}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -489,18 +530,18 @@ export default function ApartmentsPage() {
           {detail?.pets?.length > 0 && (
             <Box sx={{ mt: 2 }}>
               <Typography variant="subtitle2" fontWeight={700}>
-                Thú cưng
+                {t('apartments.pets')}
               </Typography>
               <Stack direction="row" spacing={1} sx={{ mt: 1 }} flexWrap="wrap" useFlexGap>
-                {detail.pets.map((p) => (
-                  <Chip key={p.id} label={`${p.name} (${p.species})`} size="small" />
+                {detail.pets.map((pet) => (
+                  <Chip key={pet.id} label={`${pet.name} (${pet.species})`} size="small" />
                 ))}
               </Stack>
             </Box>
           )}
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setDetail(null)}>Đóng</Button>
+          <Button onClick={() => setDetail(null)}>{t('common.close')}</Button>
         </DialogActions>
       </Dialog>
 
@@ -509,7 +550,6 @@ export default function ApartmentsPage() {
         onClose={() => setImportOpen(false)}
         buildingId={buildingId}
         kind="apartments"
-        title="Nhập căn hộ từ Excel"
         onDone={load}
       />
     </Stack>

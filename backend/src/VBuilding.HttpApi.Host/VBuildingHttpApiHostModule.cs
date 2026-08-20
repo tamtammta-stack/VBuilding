@@ -49,7 +49,7 @@ public class VBuildingHttpApiHostModule : AbpModule
 {
     public override void PreConfigureServices(ServiceConfigurationContext context)
     {
-        // API thuần dùng JWT, không cần cookie scheme mà module Identity.AspNetCore đăng ký mặc định.
+        // This is a pure API: JWT only, so the cookie scheme registered by Identity.AspNetCore is not needed.
         PreConfigure<AbpIdentityAspNetCoreOptions>(options =>
         {
             options.ConfigureAuthentication = false;
@@ -105,7 +105,7 @@ public class VBuildingHttpApiHostModule : AbpModule
             });
     }
 
-    /// <summary>ABP tự sinh REST controller từ các AppService: /api/app/{service}/{method}.</summary>
+    /// <summary>ABP generates REST controllers from app services: /api/app/{service}/{method}.</summary>
     private void ConfigureConventionalControllers()
     {
         Configure<AbpAspNetCoreMvcOptions>(options =>
@@ -122,7 +122,7 @@ public class VBuildingHttpApiHostModule : AbpModule
             options.DocInclusionPredicate((_, _) => true);
             options.CustomSchemaIds(type => type.FullName);
 
-            // Microsoft.OpenApi 2.x: security scheme và reference tới nó là hai kiểu tách biệt.
+            // Microsoft.OpenApi 2.x: the security scheme and the reference to it are two distinct types.
             options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
             {
                 Name = "Authorization",
@@ -133,8 +133,8 @@ public class VBuildingHttpApiHostModule : AbpModule
                 Description = "Nhập access token nhận được từ POST /api/auth/login"
             });
 
-            // Swashbuckle 10 nhận một factory theo từng OpenApiDocument,
-            // và reference phải trỏ về đúng document đó thì mới resolve được.
+            // Swashbuckle 10 takes a factory per OpenApiDocument,
+            // and the reference must point at that same document to be resolvable.
             options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
             {
                 { new OpenApiSecuritySchemeReference("Bearer", document), new List<string>() }
@@ -152,7 +152,7 @@ public class VBuildingHttpApiHostModule : AbpModule
         context.Services.AddCors(options =>
             options.AddDefaultPolicy(builder => builder
                 .WithOrigins(origins)
-                // Header ABP dùng để client nhận biết định dạng lỗi chuẩn của framework.
+                // Header ABP uses to tell clients the response follows the framework error format.
                 .WithExposedHeaders("_AbpErrorFormat")
                 .AllowAnyHeader()
                 .AllowAnyMethod()

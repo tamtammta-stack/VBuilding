@@ -5,16 +5,20 @@ import {
   Card,
   CardContent,
   Divider,
+  MenuItem,
   Stack,
   TextField,
   Typography,
 } from '@mui/material';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { errorMessage } from '../api/client';
+import { SUPPORTED_LANGUAGES } from '../i18n';
 import { useAuth } from '../context/AuthContext';
 
 export default function LoginPage() {
+  const { t, i18n } = useTranslation();
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -33,7 +37,7 @@ export default function LoginPage() {
       await login(form);
       navigate(location.state?.from?.pathname || '/', { replace: true });
     } catch (err) {
-      setError(errorMessage(err, 'Đăng nhập thất bại.'));
+      setError(errorMessage(err, t('auth.signInFailed')));
     } finally {
       setSubmitting(false);
     }
@@ -52,12 +56,30 @@ export default function LoginPage() {
     >
       <Card sx={{ width: 420 }} elevation={3}>
         <CardContent sx={{ p: 4 }}>
-          <Typography variant="h5" fontWeight={700} gutterBottom>
-            VBuilding Admin
-          </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-            Đăng nhập hệ thống quản lý tòa nhà
-          </Typography>
+          <Stack direction="row" alignItems="flex-start">
+            <Box sx={{ flexGrow: 1 }}>
+              <Typography variant="h5" fontWeight={700} gutterBottom>
+                {t('auth.title')}
+              </Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+                {t('auth.subtitle')}
+              </Typography>
+            </Box>
+
+            <TextField
+              select
+              size="small"
+              value={i18n.resolvedLanguage}
+              onChange={(e) => i18n.changeLanguage(e.target.value)}
+              sx={{ width: 130 }}
+            >
+              {SUPPORTED_LANGUAGES.map((language) => (
+                <MenuItem key={language.code} value={language.code}>
+                  {language.label}
+                </MenuItem>
+              ))}
+            </TextField>
+          </Stack>
 
           {error && (
             <Alert severity="error" sx={{ mb: 2 }}>
@@ -68,14 +90,14 @@ export default function LoginPage() {
           <form onSubmit={handleSubmit}>
             <Stack spacing={2}>
               <TextField
-                label="Tenant"
-                placeholder="Bỏ trống nếu đăng nhập vào host"
+                label={t('auth.tenant')}
+                placeholder={t('auth.tenantHint')}
                 value={form.tenantName}
                 onChange={set('tenantName')}
                 fullWidth
               />
               <TextField
-                label="Tên đăng nhập"
+                label={t('auth.userName')}
                 value={form.userName}
                 onChange={set('userName')}
                 required
@@ -83,7 +105,7 @@ export default function LoginPage() {
                 fullWidth
               />
               <TextField
-                label="Mật khẩu"
+                label={t('auth.password')}
                 type="password"
                 value={form.password}
                 onChange={set('password')}
@@ -91,12 +113,12 @@ export default function LoginPage() {
                 fullWidth
               />
               <Button type="submit" variant="contained" size="large" disabled={submitting}>
-                {submitting ? 'Đang đăng nhập...' : 'Đăng nhập'}
+                {submitting ? t('auth.signingIn') : t('auth.signIn')}
               </Button>
             </Stack>
           </form>
 
-          <Divider sx={{ my: 3 }}>Tài khoản mặc định</Divider>
+          <Divider sx={{ my: 3 }}>{t('auth.defaultAccount')}</Divider>
 
           <Button
             fullWidth
@@ -108,7 +130,7 @@ export default function LoginPage() {
           </Button>
 
           <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 1 }}>
-            Tài khoản do DbMigrator tạo ở lần chạy đầu. Hãy đổi mật khẩu ngay sau khi đăng nhập.
+            {t('auth.defaultAccountHint')}
           </Typography>
         </CardContent>
       </Card>

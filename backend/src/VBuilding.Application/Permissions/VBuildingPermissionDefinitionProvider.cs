@@ -6,8 +6,8 @@ using Volo.Abp.Localization;
 namespace VBuilding.Permissions;
 
 /// <summary>
-/// Khai báo cây quyền của dự án. Màn hình "Permissions" của ABP đọc từ đây,
-/// nên thêm quyền mới chỉ cần khai báo ở file này là quản trị viên gán được ngay.
+/// Declares the permission tree of the project. ABP's "Permissions" screen reads from here,
+/// so a new permission only has to be declared here for administrators to grant it.
 /// </summary>
 public class VBuildingPermissionDefinitionProvider : PermissionDefinitionProvider
 {

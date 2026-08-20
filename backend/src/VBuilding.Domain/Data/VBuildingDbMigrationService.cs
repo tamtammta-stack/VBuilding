@@ -9,8 +9,8 @@ using Volo.Abp.TenantManagement;
 namespace VBuilding.Data;
 
 /// <summary>
-/// Chạy migration cho database chính rồi tới từng tenant có connection string riêng,
-/// sau đó seed dữ liệu tương ứng.
+/// Migrates the host database first, then every tenant that has its own connection string,
+/// then seeds the matching data.
 /// </summary>
 public class VBuildingDbMigrationService : ITransientDependency
 {
@@ -36,7 +36,7 @@ public class VBuildingDbMigrationService : ITransientDependency
 
     public async Task MigrateAsync()
     {
-        Logger.LogInformation("Bắt đầu migrate database...");
+        Logger.LogInformation("Starting database migration...");
 
         await MigrateDatabaseSchemaAsync();
         await SeedDataAsync();
@@ -53,18 +53,18 @@ public class VBuildingDbMigrationService : ITransientDependency
             }
         }
 
-        Logger.LogInformation("Migrate và seed dữ liệu hoàn tất.");
+        Logger.LogInformation("Database migration and seeding completed.");
     }
 
     private async Task MigrateDatabaseSchemaAsync(Tenant? tenant = null)
     {
-        Logger.LogInformation("Migrating schema cho {Target}...", tenant?.Name ?? "host");
+        Logger.LogInformation("Migrating schema for {Target}...", tenant?.Name ?? "host");
         await _dbSchemaMigrator.MigrateAsync();
     }
 
     private async Task SeedDataAsync(Tenant? tenant = null)
     {
-        Logger.LogInformation("Seed dữ liệu cho {Target}...", tenant?.Name ?? "host");
+        Logger.LogInformation("Seeding data for {Target}...", tenant?.Name ?? "host");
 
         await _dataSeeder.SeedAsync(new DataSeedContext(tenant?.Id)
             .WithProperty(IdentityDataSeedContributor.AdminEmailPropertyName, VBuildingConsts.AdminEmailDefaultValue)

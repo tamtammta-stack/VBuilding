@@ -10,20 +10,28 @@ using Volo.Abp.Domain.Repositories;
 namespace VBuilding.Imports;
 
 /// <summary>
-/// Nhập dữ liệu gốc từ Excel. Mỗi dòng lỗi được ghi nhận riêng và bỏ qua,
-/// các dòng hợp lệ vẫn được lưu để người dùng không phải sửa lại toàn bộ file.
-/// Không expose trực tiếp ra HTTP vì nhận Stream — xem ImportController ở tầng Host.
+/// Imports master data from Excel. Failing rows are reported individually and skipped,
+/// while valid rows are still saved so the user does not have to fix the whole file.
+/// Not exposed over HTTP directly because it takes a Stream; see ImportController in the host layer.
 /// </summary>
 [RemoteService(false)]
 [Authorize(VBuildingPermissions.Import.Default)]
 public class ImportAppService : VBuildingAppService
 {
-    private static readonly string[] ApartmentColumns =
-        { "Tầng (số)", "Mã căn hộ", "Diện tích (m2)", "Số phòng ngủ", "Trạng thái (Trống/Đang ở/Cho thuê)" };
+    /// <summary>Column keys of the apartment template, resolved through the localization resource.</summary>
+    private static readonly string[] ApartmentColumnKeys =
+    {
+        "ImportColumn:FloorLevel", "ImportColumn:ApartmentCode", "ImportColumn:Area",
+        "ImportColumn:BedroomCount", "ImportColumn:ApartmentStatus"
+    };
 
-    private static readonly string[] ResidentColumns =
-        { "Mã căn hộ", "Họ tên", "Điện thoại", "Email", "CCCD", "Ngày sinh (dd/MM/yyyy)",
-          "Giới tính (Nam/Nữ)", "Loại (Chủ hộ/Người thuê/Thành viên)", "Quan hệ với chủ hộ", "Liên hệ chính (x)" };
+    /// <summary>Column keys of the resident template, resolved through the localization resource.</summary>
+    private static readonly string[] ResidentColumnKeys =
+    {
+        "ImportColumn:ApartmentCode", "ImportColumn:FullName", "ImportColumn:Phone", "ImportColumn:Email",
+        "ImportColumn:IdentityNumber", "ImportColumn:DateOfBirth", "ImportColumn:Gender",
+        "ImportColumn:ResidentType", "ImportColumn:RelationshipToOwner", "ImportColumn:IsPrimaryContact"
+    };
 
     private readonly IRepository<Building, Guid> _buildingRepository;
     private readonly IRepository<Floor, Guid> _floorRepository;
@@ -42,19 +50,29 @@ public class ImportAppService : VBuildingAppService
         _residentRepository = residentRepository;
     }
 
-    public byte[] BuildApartmentTemplate() => BuildTemplate("CanHo", ApartmentColumns, new[]
-    {
-        new object[] { 1, "A01.01", 75.5, 2, "Đang ở" },
-        new object[] { 1, "A01.02", 68.0, 2, "Trống" }
-    });
+    /// <summary>
+    /// Templates are generated in the culture of the current request, so a Vietnamese user
+    /// downloads a Vietnamese sheet and an English user an English one.
+    /// </summary>
+    public byte[] BuildApartmentTemplate() => BuildTemplate(
+        L["ImportSheet:Apartments"],
+        ApartmentColumnKeys.Select(key => L[key].Value).ToArray(),
+        new[]
+        {
+            new object[] { 1, "A01.01", 75.5, 2, L["ApartmentStatus:Occupied"].Value },
+            new object[] { 1, "A01.02", 68.0, 2, L["ApartmentStatus:Vacant"].Value }
+        });
 
-    public byte[] BuildResidentTemplate() => BuildTemplate("CuDan", ResidentColumns, new[]
-    {
-        new object[] { "A01.01", "Nguyễn Văn A", "0901234567", "a@example.com", "079xxxxxxxxx",
-                       "01/01/1990", "Nam", "Chủ hộ", "", "x" },
-        new object[] { "A01.01", "Trần Thị B", "0907654321", "", "",
-                       "05/06/1992", "Nữ", "Thành viên", "Vợ", "" }
-    });
+    public byte[] BuildResidentTemplate() => BuildTemplate(
+        L["ImportSheet:Residents"],
+        ResidentColumnKeys.Select(key => L[key].Value).ToArray(),
+        new[]
+        {
+            new object[] { "A01.01", "Nguyen Van A", "0901234567", "a@example.com", "079xxxxxxxxx",
+                           "01/01/1990", L["Gender:Male"].Value, L["ResidentType:Owner"].Value, "", "x" },
+            new object[] { "A01.01", "Tran Thi B", "0907654321", "", "",
+                           "05/06/1992", L["Gender:Female"].Value, L["ResidentType:FamilyMember"].Value, "", "" }
+        });
 
     public async Task<ImportResultDto> ImportApartmentsAsync(Guid buildingId, Stream file)
     {
@@ -73,9 +91,9 @@ public class ImportAppService : VBuildingAppService
             result.TotalRows++;
             try
             {
-                var level = ParseInt(row, 0) ?? throw new FormatException(L["Thiếu số tầng."]);
+                var level = ParseInt(row, 0) ?? throw new FormatException(L["MissingFloorLevel"]);
                 var code = Text(row, 1).ToUpperInvariant();
-                if (code.IsNullOrWhiteSpace()) throw new FormatException(L["Thiếu mã căn hộ."]);
+                if (code.IsNullOrWhiteSpace()) throw new FormatException(L["MissingApartmentCode"]);
 
                 if (!existingCodes.Add(code))
                 {
@@ -85,7 +103,7 @@ public class ImportAppService : VBuildingAppService
 
                 if (!floors.TryGetValue(level, out var floor))
                 {
-                    floor = new Floor(GuidGenerator.Create(), CurrentTenant.Id, building.Id, $"Tầng {level}", level);
+                    floor = new Floor(GuidGenerator.Create(), CurrentTenant.Id, building.Id, L["DefaultFloorName", level], level);
                     await _floorRepository.InsertAsync(floor, autoSave: true);
                     floors[level] = floor;
                 }
@@ -118,7 +136,7 @@ public class ImportAppService : VBuildingAppService
             .ToDictionary(a => a.Code.ToUpperInvariant(), a => a);
         var apartmentIds = apartments.Values.Select(a => a.Id).ToList();
 
-        // Khóa trùng: cùng căn hộ + cùng họ tên, cho phép chạy lại file mà không nhân đôi dữ liệu.
+        // Duplicate key: same apartment + same full name, so re-uploading a file does not duplicate data.
         var existingKeys = (await _residentRepository.GetListAsync(r => apartmentIds.Contains(r.ApartmentId)))
             .Select(r => BuildKey(r.ApartmentId, r.FullName))
             .ToHashSet();
@@ -135,10 +153,10 @@ public class ImportAppService : VBuildingAppService
             {
                 var code = Text(row, 0).ToUpperInvariant();
                 if (!apartments.TryGetValue(code, out var apartment))
-                    throw new KeyNotFoundException(L["Không tìm thấy căn hộ {0} trong tòa nhà này.", code]);
+                    throw new KeyNotFoundException(L["ApartmentNotFoundInBuilding", code]);
 
                 var fullName = Text(row, 1);
-                if (fullName.IsNullOrWhiteSpace()) throw new FormatException(L["Thiếu họ tên."]);
+                if (fullName.IsNullOrWhiteSpace()) throw new FormatException(L["MissingFullName"]);
 
                 if (!existingKeys.Add(BuildKey(apartment.Id, fullName)))
                 {
@@ -163,7 +181,7 @@ public class ImportAppService : VBuildingAppService
 
                 if (isPrimary)
                 {
-                    // Dòng sau ghi đè dòng trước để mỗi căn chỉ còn một liên hệ chính.
+                    // A later row overrides an earlier one so each apartment keeps a single primary contact.
                     if (primaryByApartment.TryGetValue(apartment.Id, out var previous))
                         previous.SetPrimaryContact(false);
                     primaryByApartment[apartment.Id] = resident;
@@ -178,7 +196,7 @@ public class ImportAppService : VBuildingAppService
             }
         }
 
-        // Bỏ cờ liên hệ chính của những cư dân đã có sẵn trong database.
+        // Clear the primary-contact flag on residents already stored in the database.
         if (primaryByApartment.Count > 0)
         {
             var ids = primaryByApartment.Keys.ToList();
@@ -251,8 +269,8 @@ public class ImportAppService : VBuildingAppService
     }
 
     /// <summary>
-    /// Đọc từ dòng 2 (bỏ header) kèm số dòng thật trong file để báo lỗi.
-    /// Trả về IXLRow của worksheet nên chỉ số cột luôn tính từ cột A.
+    /// Reads from row 2 (skipping the header) and keeps the real row number for error reporting.
+    /// Returns worksheet IXLRow values so column indexes are always counted from column A.
     /// </summary>
     private static IEnumerable<(IXLRow Row, int Index)> ReadRows(Stream file)
     {
@@ -301,11 +319,12 @@ public class ImportAppService : VBuildingAppService
             System.Globalization.DateTimeStyles.None, out var parsed) ? parsed : null;
     }
 
+    /// <summary>Accepts both Vietnamese and English labels so a sheet filled in either language works.</summary>
     private static ApartmentStatus ParseStatus(string text) => text.ToLowerInvariant() switch
     {
         "trống" or "trong" or "vacant" => ApartmentStatus.Vacant,
-        "cho thuê" or "cho thue" or "renting" => ApartmentStatus.Renting,
-        "sửa chữa" or "sua chua" or "underrepair" => ApartmentStatus.UnderRepair,
+        "cho thuê" or "cho thue" or "renting" or "rented out" => ApartmentStatus.Renting,
+        "sửa chữa" or "sua chua" or "under repair" or "underrepair" => ApartmentStatus.UnderRepair,
         _ => ApartmentStatus.Occupied
     };
 
@@ -319,8 +338,8 @@ public class ImportAppService : VBuildingAppService
     private static ResidentType ParseResidentType(string text) => text.ToLowerInvariant() switch
     {
         "người thuê" or "nguoi thue" or "tenant" => ResidentType.Tenant,
-        "thành viên" or "thanh vien" or "member" => ResidentType.FamilyMember,
-        "ủy quyền" or "uy quyen" or "authorized" => ResidentType.Authorized,
+        "thành viên" or "thanh vien" or "member" or "family member" => ResidentType.FamilyMember,
+        "ủy quyền" or "uy quyen" or "authorized" or "authorized person" => ResidentType.Authorized,
         _ => ResidentType.Owner
     };
 }

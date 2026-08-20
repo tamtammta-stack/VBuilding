@@ -46,7 +46,7 @@ public class VBuildingDomainModule : AbpModule
             options.Languages.Add(new LanguageInfo("en", "en", "English"));
         });
 
-        // Cho phép ABP dịch mã lỗi nghiệp vụ (BusinessException) sang thông báo người dùng.
+        // Let ABP translate business error codes (BusinessException) into user-facing messages.
         Configure<AbpExceptionLocalizationOptions>(options =>
         {
             options.MapCodeNamespace("VBuilding", typeof(VBuildingResource));

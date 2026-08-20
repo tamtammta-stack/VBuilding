@@ -5,8 +5,8 @@ using Volo.Abp.Domain.Services;
 namespace VBuilding.Buildings;
 
 /// <summary>
-/// Giữ các quy tắc nghiệp vụ không thuộc về một entity đơn lẻ:
-/// mã căn hộ/tầng là duy nhất trong phạm vi tòa nhà.
+/// Holds business rules that do not belong to a single entity:
+/// apartment and floor codes must be unique within a building.
 /// </summary>
 public class ApartmentManager : DomainService
 {

@@ -4,13 +4,13 @@ using Volo.Abp.MultiTenancy;
 
 namespace VBuilding.Residents;
 
-/// <summary>Nhân khẩu gắn với căn hộ. Có thể liên kết tới một IdentityUser để đăng nhập app cư dân.</summary>
+/// <summary>A person registered to an apartment. May be linked to an IdentityUser to sign in to the resident app.</summary>
 public class Resident : FullAuditedAggregateRoot<Guid>, IMultiTenant
 {
     public Guid? TenantId { get; set; }
     public Guid ApartmentId { get; private set; }
 
-    /// <summary>Id của Volo.Abp.Identity.IdentityUser, null nếu chưa cấp tài khoản.</summary>
+    /// <summary>Id of the Volo.Abp.Identity.IdentityUser; null when no account has been issued yet.</summary>
     public Guid? UserId { get; private set; }
 
     public string FullName { get; private set; }
@@ -23,7 +23,7 @@ public class Resident : FullAuditedAggregateRoot<Guid>, IMultiTenant
     public ResidentType Type { get; set; } = ResidentType.Owner;
     public string? RelationshipToOwner { get; set; }
 
-    /// <summary>Đầu mối liên hệ chính của căn hộ — mỗi căn chỉ có một người.</summary>
+    /// <summary>Primary contact of the apartment; exactly one per apartment.</summary>
     public bool IsPrimaryContact { get; private set; }
 
     public DateTime? MovedInAt { get; set; }

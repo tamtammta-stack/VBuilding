@@ -14,7 +14,7 @@ public class EntityFrameworkCoreVBuildingDbSchemaMigrator : IVBuildingDbSchemaMi
 
     public async Task MigrateAsync()
     {
-        // Lấy DbContext qua DI để ABP xử lý đúng tenant hiện tại (mỗi tenant có thể có database riêng).
+        // Resolve the DbContext through DI so ABP targets the current tenant (each tenant may have its own database).
         await _serviceProvider
             .GetRequiredService<VBuildingDbContext>()
             .Database
