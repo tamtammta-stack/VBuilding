@@ -1,49 +1,49 @@
-# VBuilding — Nền tảng quản lý tòa nhà (SaaS)
+# VBuilding — Residential Building Management Platform (SaaS)
 
-Xây trên **ABP Framework 10.5** (.NET 10) theo kiến trúc DDD phân lớp, React + MUI cho Admin Web, thiết kế multi-tenant ngay từ đầu.
+Built on **ABP Framework 10.5** (.NET 10) with a layered DDD architecture, React + MUI for the admin web, and multi-tenancy baked in from day one.
 
-Phạm vi hiện tại:
+Current scope:
 
-1. **Xác thực & phân quyền** — JWT, vai trò, quyền chi tiết, multi-tenant (dùng module Identity / PermissionManagement / TenantManagement của ABP).
-2. **Master data cư dân – căn hộ** — tòa nhà, tầng, căn hộ, nhân khẩu, xe, thú cưng, kèm nhập liệu từ Excel.
+1. **Authentication & authorization** — JWT, roles, fine-grained permissions, multi-tenancy (using ABP's Identity / PermissionManagement / TenantManagement modules).
+2. **Resident & apartment master data** — buildings, floors, apartments, residents, vehicles, pets, plus Excel import.
 
-## Cấu trúc
+## Structure
 
 ```
 VBuilding/
-├─ .github/workflows/ci.yml     Build backend + frontend trên mỗi push/PR
+├─ .github/workflows/ci.yml     Builds backend + frontend on every push/PR
 ├─ backend/
 │  ├─ VBuilding.sln
-│  ├─ common.props              TargetFramework + phiên bản ABP dùng chung
+│  ├─ common.props              Shared target framework + ABP version
 │  ├─ Dockerfile, NuGet.Config, .editorconfig
 │  ├─ src/
-│  │  ├─ VBuilding.Domain/                 Entity, domain service, localization, data seeder
-│  │  ├─ VBuilding.Application/            AppService, DTO, AutoMapper, permission, import Excel
+│  │  ├─ VBuilding.Domain/                 Entities, domain services, localization, data seeder
+│  │  ├─ VBuilding.Application/            App services, DTOs, AutoMapper, permissions, Excel import
 │  │  ├─ VBuilding.EntityFrameworkCore/    DbContext, migrations
 │  │  ├─ VBuilding.HttpApi.Host/           Web API, JWT, Swagger, CORS
-│  │  └─ VBuilding.DbMigrator/             Console chạy migration + seed
+│  │  └─ VBuilding.DbMigrator/             Console app for migrations + seeding
 │  └─ test/
-└─ frontend/                    React 18 + Vite + MUI 5 (Admin Web)
+└─ frontend/                    React 18 + Vite + MUI 5 (admin web)
 ```
 
-Luồng phụ thuộc: `Domain ← Application ← HttpApi.Host`, `Domain ← EntityFrameworkCore ← HttpApi.Host`. Tầng Domain không biết gì về EF Core hay HTTP.
+Dependency flow: `Domain ← Application ← HttpApi.Host` and `Domain ← EntityFrameworkCore ← HttpApi.Host`. The domain layer knows nothing about EF Core or HTTP.
 
-## Chạy lần đầu
+## Getting started
 
-Yêu cầu: **.NET 10 SDK**, **Node 20**, **SQL Server** (LocalDB là đủ cho dev).
+Requirements: **.NET 10 SDK**, **Node 20**, **SQL Server** (LocalDB is fine for development).
 
-**1. Cấu hình chuỗi kết nối** trong `backend/src/VBuilding.DbMigrator/appsettings.json` và `backend/src/VBuilding.HttpApi.Host/appsettings.json`.
+**1. Set the connection string** in `backend/src/VBuilding.DbMigrator/appsettings.json` and `backend/src/VBuilding.HttpApi.Host/appsettings.json`.
 
-**2. Tạo database + dữ liệu mẫu:**
+**2. Create the database and seed data:**
 
 ```bash
 cd backend/src/VBuilding.EntityFrameworkCore
-dotnet ef migrations add Initial            # chỉ chạy một lần
+dotnet ef migrations add Initial            # only once
 cd ../VBuilding.DbMigrator
 dotnet run
 ```
 
-**3. Chạy API:**
+**3. Run the API:**
 
 ```bash
 cd backend/src/VBuilding.HttpApi.Host
@@ -52,7 +52,7 @@ dotnet run
 
 Swagger: https://localhost:44300/swagger
 
-**4. Chạy Admin Web:**
+**4. Run the admin web:**
 
 ```bash
 cd frontend
@@ -60,64 +60,64 @@ npm install
 npm run dev
 ```
 
-Mở http://localhost:5173. Đăng nhập `admin` / `1q2w3E*` (để trống ô Tenant).
+Open http://localhost:5173 and sign in with `admin` / `1q2w3E*` (leave the Tenant field empty).
 
-> Trước khi deploy: đổi `Jwt:Key` (tối thiểu 32 ký tự) qua biến môi trường hoặc User Secrets, và đổi mật khẩu admin.
+> Before deploying: move `Jwt:Key` (32 characters minimum) to environment variables or User Secrets, and change the admin password.
 
-## Kiến trúc phân quyền
+## Authorization model
 
-**Quyền (permission)** khai báo tập trung trong `VBuildingPermissionDefinitionProvider`. AppService chỉ cần gắn thuộc tính:
+**Permissions** are declared in one place, `VBuildingPermissionDefinitionProvider`. App services simply add an attribute:
 
 ```csharp
 [Authorize(VBuildingPermissions.Apartments.Create)]
 public async Task<ApartmentDto> CreateAsync(CreateUpdateApartmentDto input)
 ```
 
-Thêm quyền mới = thêm hằng số + khai báo trong provider; màn hình phân quyền của Admin Web tự hiển thị, không phải sửa UI.
+Adding a permission means adding a constant and declaring it in the provider — the admin web's permission screen picks it up automatically, no UI changes needed.
 
-**Multi-tenant** dùng cơ chế sẵn có của ABP: entity implement `IMultiTenant`, `TenantId` được gán tự động khi tạo và mọi truy vấn tự lọc theo tenant đang đăng nhập. Tenant lấy từ claim trong JWT.
+**Multi-tenancy** relies on ABP's built-in support: entities implement `IMultiTenant`, `TenantId` is assigned automatically on insert, and every query is filtered by the current tenant. The tenant is resolved from a JWT claim.
 
-**Vai trò mặc định** (tạo bởi DbMigrator): `admin` (toàn quyền), `manager` (vận hành tòa nhà, quản lý người dùng), `security` (xem cư dân/xe), `technician` (xem căn hộ), `resident` (app cư dân). Sửa quyền trực tiếp trên màn hình *Vai trò & quyền*.
+**Default roles** (created by DbMigrator): `admin` (full access), `manager` (building operations and user management), `security` (read residents and vehicles), `technician` (read apartments), `resident` (resident app). Permissions can be adjusted directly on the *Roles & permissions* screen.
 
-Ngoài ra ABP cung cấp sẵn: soft delete, audit log (ai tạo/sửa/xóa, lúc nào), khóa tài khoản sau nhiều lần sai mật khẩu, và chuẩn hóa lỗi trả về cho client.
+ABP also provides out of the box: soft delete, audit logging (who created/modified/deleted what and when), account lockout after repeated failed logins, and a consistent error contract for clients.
 
-## Module cư dân – căn hộ
+## Resident & apartment module
 
-Cây dữ liệu: `Tòa nhà → Tầng → Căn hộ → Cư dân → Xe / Thú cưng`.
+Data tree: `Building → Floor → Apartment → Resident → Vehicle / Pet`.
 
-- **Sinh hàng loạt** — `POST /api/app/floor/generate` tạo nhanh tầng và căn hộ theo dải (tầng 1→20, 8 căn/tầng, tiền tố `A` → `A01.01`...). Bản ghi đã tồn tại được bỏ qua nên chạy lại nhiều lần vẫn an toàn.
-- **Nhập Excel** — tải file mẫu từ `/api/import/{apartments|residents}/template`, điền rồi upload. Mỗi dòng lỗi được trả về kèm số dòng, dòng hợp lệ vẫn được lưu, chạy lại cùng file không nhân đôi dữ liệu.
-- **Trạng thái căn hộ** tự đồng bộ theo nhân khẩu: hết người → Trống, có người thuê → Cho thuê, còn lại → Đang ở. Chuyển cư dân sang căn khác thì cả căn cũ và căn mới đều cập nhật.
-- **Liên hệ chính** — mỗi căn chỉ một người; gán người mới thì tự bỏ cờ người cũ.
-- **Xe** — biển số chuẩn hóa (viết hoa, bỏ khoảng trắng/dấu gạch) và duy nhất trong tenant; `POST /api/app/vehicle/get-by-plate-number?plateNumber=` cho bảo vệ tra cứu ở cổng.
-- **Tài khoản cư dân** — `POST /api/app/resident/{id}/account` tạo user, gán vai trò `resident`, bắt đổi mật khẩu ở lần đăng nhập đầu.
+- **Bulk generation** — `POST /api/app/floor/generate` creates floors and apartments across a range (floors 1→20, 8 units per floor, prefix `A` → `A01.01`...). Existing records are skipped, so it is safe to run repeatedly.
+- **Excel import** — download a template from `/api/import/{apartments|residents}/template`, fill it in, and upload. Each failing row is reported with its row number, valid rows are still saved, and re-uploading the same file does not duplicate data.
+- **Apartment status** stays in sync with occupancy: no residents → Vacant, any tenant resident → Renting, otherwise → Occupied. Moving a resident updates both the old and the new apartment.
+- **Primary contact** — one per apartment; assigning a new one automatically clears the previous flag.
+- **Vehicles** — plate numbers are normalized (uppercase, spaces/dashes stripped) and unique per tenant. `POST /api/app/vehicle/get-by-plate-number?plateNumber=` gives security staff a quick lookup at the gate.
+- **Resident accounts** — `POST /api/app/resident/{id}/account` creates a user, assigns the `resident` role, and forces a password change on first login.
 
 ## API
 
-ABP tự sinh REST controller từ AppService theo quy ước `/api/app/{service}/{method}`:
+ABP generates REST controllers from app services following the `/api/app/{service}/{method}` convention:
 
-| Nhóm | Endpoint |
+| Area | Endpoint |
 |---|---|
-| Đăng nhập | `POST /api/auth/login`, `/api/auth/refresh`, `GET /api/auth/me` |
-| Tòa nhà | `/api/app/building` |
-| Tầng | `/api/app/floor`, `POST /api/app/floor/generate` |
-| Căn hộ | `/api/app/apartment`, `/api/app/apartment/lookup/{buildingId}` |
-| Cư dân | `/api/app/resident`, `POST /api/app/resident/{id}/account` |
-| Xe | `/api/app/vehicle`, `/api/app/vehicle/get-by-plate-number` |
-| Nhập Excel | `/api/import/apartments`, `/api/import/residents` |
-| Người dùng, vai trò | `/api/identity/users`, `/api/identity/roles` *(module ABP)* |
-| Phân quyền | `/api/permission-management/permissions` *(module ABP)* |
-| Tenant | `/api/multi-tenancy/tenants` *(module ABP)* |
-| Hồ sơ cá nhân | `/api/account/my-profile` *(module ABP)* |
+| Authentication | `POST /api/auth/login`, `/api/auth/refresh`, `GET /api/auth/me` |
+| Buildings | `/api/app/building` |
+| Floors | `/api/app/floor`, `POST /api/app/floor/generate` |
+| Apartments | `/api/app/apartment`, `/api/app/apartment/lookup/{buildingId}` |
+| Residents | `/api/app/resident`, `POST /api/app/resident/{id}/account` |
+| Vehicles | `/api/app/vehicle`, `/api/app/vehicle/get-by-plate-number` |
+| Excel import | `/api/import/apartments`, `/api/import/residents` |
+| Users, roles | `/api/identity/users`, `/api/identity/roles` *(ABP module)* |
+| Permissions | `/api/permission-management/permissions` *(ABP module)* |
+| Tenants | `/api/multi-tenancy/tenants` *(ABP module)* |
+| Own profile | `/api/account/my-profile` *(ABP module)* |
 
-## Ghi chú kỹ thuật
+## Technical notes
 
-**Token**: `AuthController` tự phát hành JWT mang đúng bộ claim của ABP (`AbpClaimTypes`), nên `ICurrentUser`, `ICurrentTenant` và `IPermissionChecker` hoạt động bình thường. Cách này nhẹ và đủ cho SPA/mobile. Khi cần OAuth2/OpenID Connect đầy đủ (đăng nhập bên thứ ba, cấp token cho hệ thống ngoài), thay controller này bằng module OpenIddict của ABP.
+**Tokens**: `AuthController` issues JWTs carrying ABP's own claim types (`AbpClaimTypes`), so `ICurrentUser`, `ICurrentTenant` and `IPermissionChecker` all work as expected. This keeps the setup light and is sufficient for SPA and mobile clients. If full OAuth2 / OpenID Connect is needed later (third-party sign-in, issuing tokens to external systems), replace this controller with ABP's OpenIddict module.
 
-**Phiên bản**: ABP 10.5 chỉ phát hành package cho `net10.0`, nên solution target .NET 10. Nếu máy chỉ có .NET 9, hạ `AbpVersion` trong `common.props` xuống `9.x` và đổi `TargetFramework` tương ứng.
+**Versions**: ABP 10.5 ships packages for `net10.0` only, hence the .NET 10 target. To stay on .NET 9, lower `AbpVersion` in `common.props` to `9.x` and change `TargetFramework` accordingly.
 
-**Chưa biên dịch thử**: máy phát triển hiện không cài được .NET SDK nên toàn bộ code chưa qua `dotnet build`. Chạy `dotnet build backend/VBuilding.sln` lần đầu để restore package và xác nhận.
+**Not yet compiled**: the development machine currently has no .NET SDK installed, so this code has never been through `dotnet build`. Run `dotnet build backend/VBuilding.sln` once to restore packages and verify.
 
-## Bước tiếp theo
+## Roadmap
 
-Nền tảng đã sẵn cho các module còn lại của Phase 2: thông báo, phản ánh/ticket + SLA, phí & hóa đơn, khách ra vào. Mỗi module mới chỉ cần: thêm entity (`FullAuditedAggregateRoot`, `IMultiTenant`) → khai báo permission → viết AppService → ABP tự sinh API.
+The foundation is ready for the remaining Phase 2 modules: announcements, complaints/tickets with SLA, fees and invoices, and visitor management. Each new module only needs: an entity (`FullAuditedAggregateRoot`, `IMultiTenant`) → permission declarations → an app service → and ABP generates the API.
