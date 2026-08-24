@@ -1,0 +1,159 @@
+# Deploy VBuilding
+
+VBuilding is two deployable pieces plus a database:
+
+| Piece | What it is | Where it can live |
+|---|---|---|
+| `web` | React + Vite → static files in `dist/` | any static host or CDN |
+| `api` | ABP .NET 10 app, `Dockerfile` target `api` | anything that runs a container |
+| `migrator` | `DbMigrator` console app, `Dockerfile` target `migrator` | run once per deploy, then exits |
+| database | SQL Server 2019+ | managed service or a container |
+
+The frontend can be hosted anywhere. The API cannot — it needs a real process and a real SQL Server.
+
+---
+
+## 1. Picking a host
+
+|  | **Azure** (App Service + Azure SQL) | **VPS** (Docker Compose) | **Railway / Render** |
+|---|---|---|---|
+| Cost / month | ~$25–70 (B1 App Service + Basic SQL) | ~$6–20 (one 2–4 GB VPS) | ~$10–25 + external SQL Server |
+| Setup effort | Medium — resource group, SQL firewall, app settings | High — you install Docker, Nginx, certbot, backups | Low — connect repo, set env vars |
+| Ongoing ops | Managed: patching, backups, failover included | All yours: OS updates, DB backups, TLS renewal | Managed platform, DB is your problem |
+| SQL Server support | Native (Azure SQL) | Runs in a container; **licensing matters in production** | No managed SQL Server → needs Azure SQL or a VPS anyway |
+| Scaling | Slider / autoscale rules | Buy a bigger box, or move to k8s | Automatic, per-service |
+| Fits multi-tenant SaaS | Best — per-tenant DBs, elastic pools, geo-replication | Workable to a point, painful past a few dozen tenants | Fine early, DB becomes the constraint |
+| Vendor lock-in | Moderate | None | Low (images are portable) |
+
+**Recommendation for this project:** Azure. Not for brand loyalty — because SQL Server is the hard constraint. VBuilding is multi-tenant on ABP with SQL Server, and Azure SQL is the only one of these three that gives you managed SQL Server with per-tenant database support, point-in-time restore and elastic pools. On a VPS you carry the SQL Server licensing question and your own backups; on Railway/Render you end up renting SQL Server from somewhere else anyway, which erases most of the convenience.
+
+Choose the **VPS** instead if this is still pre-revenue and cost dominates — the `docker-compose.yml` in the repo root brings the whole stack up on one box. Choose **Railway/Render** only if you want a demo URL today and will migrate later.
+
+---
+
+## 2. Production configuration
+
+Committed `appsettings.json` no longer contains a JWT key. `Jwt:Key` is now empty and the app **refuses to start** without a real one — that is intentional. Override these with environment variables (`__` is the nesting separator in .NET):
+
+| Env var | Example | Notes |
+|---|---|---|
+| `ConnectionStrings__Default` | `Server=...;Database=VBuilding;...` | needed by `api` **and** `migrator` |
+| `Jwt__Key` | 48+ random chars | minimum 32; `openssl rand -base64 48` |
+| `App__CorsOrigins` | `https://app.vbuilding.vn` | comma-separated, no trailing slash |
+| `App__SelfUrl` | `https://api.vbuilding.vn` | public URL of the API |
+| `ASPNETCORE_ENVIRONMENT` | `Production` | |
+
+The frontend has no runtime config — `VITE_API_URL` is **baked in at build time**. Changing the API URL means rebuilding the frontend, not restarting it. In CI it comes from the repo variable `VITE_API_URL` (Settings → Secrets and variables → Actions → Variables).
+
+Also change the seeded `admin` / `1q2w3E*` password on first login.
+
+---
+
+## 3. Cutting a release
+
+Releases are tag-driven and independent of deployment:
+
+```bash
+git tag -a v0.1.0 -m "First release"
+git push origin v0.1.0
+```
+
+`.github/workflows/release.yml` then publishes the API, the migrator and the frontend, zips each one, and creates a GitHub Release with auto-generated notes from the commits since the previous tag.
+
+`.github/workflows/cd.yml` fires on the same tag and pushes three images to GHCR:
+
+```
+ghcr.io/tamtammta-stack/vbuilding/api:0.1.0
+ghcr.io/tamtammta-stack/vbuilding/migrator:0.1.0
+ghcr.io/tamtammta-stack/vbuilding/web:0.1.0
+```
+
+Pushing to `main` produces the same images tagged `main` and `latest`. The `deploy` job is deliberately disabled (`if: false`) until you pick a host — enable one block and flip the condition.
+
+---
+
+## 4. Deploying
+
+### Option A — VPS with Docker Compose
+
+```bash
+ssh you@your-server
+sudo mkdir -p /opt/vbuilding && cd /opt/vbuilding
+git clone https://github.com/tamtammta-stack/VBuilding.git .
+
+cp .env.example .env
+nano .env                      # fill MSSQL_SA_PASSWORD, JWT_KEY, API_URL, CORS_ORIGINS
+
+docker compose up -d db
+docker compose run --rm migrator      # applies migrations + seeds
+docker compose up -d api web
+```
+
+`api` listens on `127.0.0.1:8080`, `web` on `127.0.0.1:8081` — both loopback-only on purpose. Put Caddy or Nginx in front for TLS:
+
+```
+api.your-domain.com  { reverse_proxy 127.0.0.1:8080 }
+app.your-domain.com  { reverse_proxy 127.0.0.1:8081 }
+```
+
+Then enable **Option A** in `cd.yml` and add the `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY` secrets so pushes to `main` redeploy automatically.
+
+> SQL Server in a container is fine for staging. For production check Microsoft's licensing terms, and set up `mssql-data` volume backups yourself — nobody else will.
+
+### Option B — Azure
+
+```bash
+az group create -n vbuilding-rg -l southeastasia
+
+# Managed SQL Server
+az sql server create -g vbuilding-rg -n vbuilding-sql \
+  -u sqladmin -p '<strong-password>' -l southeastasia
+az sql db create -g vbuilding-rg -s vbuilding-sql -n VBuilding \
+  --service-objective Basic
+az sql server firewall-rule create -g vbuilding-rg -s vbuilding-sql \
+  -n allow-azure --start-ip-address 0.0.0.0 --end-ip-address 0.0.0.0
+
+# API as a container
+az appservice plan create -g vbuilding-rg -n vbuilding-plan --is-linux --sku B1
+az webapp create -g vbuilding-rg -p vbuilding-plan -n vbuilding-api \
+  --deployment-container-image-name ghcr.io/tamtammta-stack/vbuilding/api:latest
+
+az webapp config appsettings set -g vbuilding-rg -n vbuilding-api --settings \
+  ASPNETCORE_ENVIRONMENT=Production \
+  ConnectionStrings__Default="Server=tcp:vbuilding-sql.database.windows.net,1433;Database=VBuilding;User ID=sqladmin;Password=<strong-password>;Encrypt=True;" \
+  Jwt__Key="$(openssl rand -base64 48)" \
+  App__SelfUrl="https://vbuilding-api.azurewebsites.net" \
+  App__CorsOrigins="https://app.your-domain.com"
+```
+
+Run the migrator once against the same connection string — from your machine, from Cloud Shell, or as an Azure Container Instance:
+
+```bash
+docker run --rm -e ConnectionStrings__Default="<same string>" \
+  ghcr.io/tamtammta-stack/vbuilding/migrator:latest
+```
+
+Frontend on Azure Static Web Apps (or Vercel / Netlify / Cloudflare Pages — all equivalent here):
+
+- build command `npm run build`, output `dist`, root `frontend`
+- environment variable `VITE_API_URL=https://vbuilding-api.azurewebsites.net`
+- add the resulting frontend domain to `App__CorsOrigins` on the API
+
+Then enable **Option B** in `cd.yml`.
+
+### Option C — Railway / Render
+
+Point the service at `backend/Dockerfile` with target `api`, set the same environment variables, and attach an external SQL Server (Azure SQL works). Deploy the frontend as a second service from `frontend/Dockerfile`. Run the migrator as a one-off job before the first API start.
+
+---
+
+## 5. Deploy checklist
+
+- [ ] `Jwt__Key` is 32+ characters and came from a random generator, not a keyboard
+- [ ] Connection string lives in the host's secret store, never in a committed file
+- [ ] `App__CorsOrigins` lists the real frontend domain only
+- [ ] Frontend was rebuilt after `VITE_API_URL` changed
+- [ ] Migrator ran and completed before the API started serving traffic
+- [ ] Default `admin` password changed
+- [ ] HTTPS terminates in front of the API; database port is not public
+- [ ] Database backups are scheduled and a restore has been tested once

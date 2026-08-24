@@ -59,6 +59,46 @@ public static class VBuildingPermissions
     {
         public const string Default = GroupName + ".Import";
     }
+
+    public static class FeeTypes
+    {
+        public const string Default = GroupName + ".FeeTypes";
+        public const string Create = Default + ".Create";
+        public const string Edit = Default + ".Edit";
+        public const string Delete = Default + ".Delete";
+    }
+
+    public static class Invoices
+    {
+        public const string Default = GroupName + ".Invoices";
+        public const string Create = Default + ".Create";
+        public const string Edit = Default + ".Edit";
+        public const string Delete = Default + ".Delete";
+
+        /// <summary>Bulk-create the invoices of a billing period.</summary>
+        public const string Generate = Default + ".Generate";
+
+        /// <summary>Record money received against an invoice.</summary>
+        public const string Collect = Default + ".Collect";
+    }
+
+    public static class MaintenanceRequests
+    {
+        public const string Default = GroupName + ".Maintenance";
+        public const string Create = Default + ".Create";
+        public const string Edit = Default + ".Edit";
+        public const string Delete = Default + ".Delete";
+        public const string Assign = Default + ".Assign";
+
+        /// <summary>Move a ticket through its statuses.</summary>
+        public const string Process = Default + ".Process";
+    }
+
+    public static class Reports
+    {
+        public const string Default = GroupName + ".Reports";
+        public const string Export = Default + ".Export";
+    }
 }
 
 /// <summary>Default roles created during seeding.</summary>

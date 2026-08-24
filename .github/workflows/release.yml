@@ -1,0 +1,79 @@
+name: Release
+
+# Fires when you push a version tag, e.g.:  git tag v0.1.0 && git push origin v0.1.0
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag to release (e.g. v0.1.0)'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build artifacts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Resolve version
+        id: ver
+        run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Publish API
+        working-directory: backend
+        run: >
+          dotnet publish src/VBuilding.HttpApi.Host/VBuilding.HttpApi.Host.csproj
+          -c Release -o ../artifacts/api
+          -p:Version=${{ steps.ver.outputs.version }}
+
+      - name: Publish DbMigrator
+        working-directory: backend
+        run: >
+          dotnet publish src/VBuilding.DbMigrator/VBuilding.DbMigrator.csproj
+          -c Release -o ../artifacts/migrator
+          -p:Version=${{ steps.ver.outputs.version }}
+
+      - name: Build frontend
+        working-directory: frontend
+        env:
+          VITE_API_URL: ${{ vars.VITE_API_URL }}
+        run: |
+          npm ci
+          npm run build
+          mkdir -p ../artifacts
+          cp -r dist ../artifacts/web
+
+      - name: Package
+        run: |
+          cd artifacts
+          zip -qr "../vbuilding-api-${GITHUB_REF_NAME}.zip"      api
+          zip -qr "../vbuilding-migrator-${GITHUB_REF_NAME}.zip" migrator
+          zip -qr "../vbuilding-web-${GITHUB_REF_NAME}.zip"      web
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: VBuilding ${{ github.ref_name }}
+          generate_release_notes: true
+          draft: false
+          files: |
+            vbuilding-api-*.zip
+            vbuilding-migrator-*.zip
+            vbuilding-web-*.zip

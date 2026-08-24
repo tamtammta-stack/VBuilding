@@ -5,6 +5,7 @@ using Volo.Abp.Identity;
 using Volo.Abp.Localization;
 using Volo.Abp.Localization.ExceptionHandling;
 using Volo.Abp.Modularity;
+using Volo.Abp.Timing;
 using Volo.Abp.MultiTenancy;
 using Volo.Abp.PermissionManagement.Identity;
 using Volo.Abp.SettingManagement;
@@ -27,6 +28,13 @@ public class VBuildingDomainModule : AbpModule
         Configure<AbpMultiTenancyOptions>(options =>
         {
             options.IsEnabled = true;
+        });
+
+        // Audit timestamps must be UTC like the rest of the domain, otherwise SLA
+        // and resolution-time calculations drift by the server's time zone offset.
+        Configure<AbpClockOptions>(options =>
+        {
+            options.Kind = DateTimeKind.Utc;
         });
 
         Configure<AbpVirtualFileSystemOptions>(options =>

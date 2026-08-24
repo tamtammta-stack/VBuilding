@@ -45,6 +45,28 @@ public class VBuildingPermissionDefinitionProvider : PermissionDefinitionProvide
         pets.AddChild(VBuildingPermissions.Pets.Manage, L("Permission:Edit"));
 
         group.AddPermission(VBuildingPermissions.Import.Default, L("Permission:Import"));
+
+        var feeTypes = group.AddPermission(VBuildingPermissions.FeeTypes.Default, L("Permission:FeeTypes"));
+        feeTypes.AddChild(VBuildingPermissions.FeeTypes.Create, L("Permission:Create"));
+        feeTypes.AddChild(VBuildingPermissions.FeeTypes.Edit, L("Permission:Edit"));
+        feeTypes.AddChild(VBuildingPermissions.FeeTypes.Delete, L("Permission:Delete"));
+
+        var invoices = group.AddPermission(VBuildingPermissions.Invoices.Default, L("Permission:Invoices"));
+        invoices.AddChild(VBuildingPermissions.Invoices.Create, L("Permission:Create"));
+        invoices.AddChild(VBuildingPermissions.Invoices.Edit, L("Permission:Edit"));
+        invoices.AddChild(VBuildingPermissions.Invoices.Delete, L("Permission:Delete"));
+        invoices.AddChild(VBuildingPermissions.Invoices.Generate, L("Permission:Generate"));
+        invoices.AddChild(VBuildingPermissions.Invoices.Collect, L("Permission:Collect"));
+
+        var maintenance = group.AddPermission(VBuildingPermissions.MaintenanceRequests.Default, L("Permission:Maintenance"));
+        maintenance.AddChild(VBuildingPermissions.MaintenanceRequests.Create, L("Permission:Create"));
+        maintenance.AddChild(VBuildingPermissions.MaintenanceRequests.Edit, L("Permission:Edit"));
+        maintenance.AddChild(VBuildingPermissions.MaintenanceRequests.Delete, L("Permission:Delete"));
+        maintenance.AddChild(VBuildingPermissions.MaintenanceRequests.Assign, L("Permission:Assign"));
+        maintenance.AddChild(VBuildingPermissions.MaintenanceRequests.Process, L("Permission:Process"));
+
+        var reports = group.AddPermission(VBuildingPermissions.Reports.Default, L("Permission:Reports"));
+        reports.AddChild(VBuildingPermissions.Reports.Export, L("Permission:Export"));
     }
 
     private static LocalizableString L(string name) => LocalizableString.Create<VBuildingResource>(name);

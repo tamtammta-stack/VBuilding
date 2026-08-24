@@ -17,4 +17,16 @@ public static class VBuildingDomainErrorCodes
     public const string ResidentOwnsVehicle = "VBuilding:ResidentOwnsVehicle";
     public const string ResidentNotInApartment = "VBuilding:ResidentNotInApartment";
     public const string ResidentAlreadyHasAccount = "VBuilding:ResidentAlreadyHasAccount";
+
+    // Billing
+    public const string NoActiveFeeType = "VBuilding:NoActiveFeeType";
+    public const string InvoiceAlreadyPaid = "VBuilding:InvoiceAlreadyPaid";
+    public const string InvoiceCancelled = "VBuilding:InvoiceCancelled";
+    public const string InvalidPaymentAmount = "VBuilding:InvalidPaymentAmount";
+    public const string FeeTypeCodeAlreadyExists = "VBuilding:FeeTypeCodeAlreadyExists";
+    public const string FeeTypeInUse = "VBuilding:FeeTypeInUse";
+
+    // Maintenance
+    public const string MaintenanceAlreadyClosed = "VBuilding:MaintenanceAlreadyClosed";
+    public const string MaintenanceNotAssigned = "VBuilding:MaintenanceNotAssigned";
 }

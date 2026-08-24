@@ -30,9 +30,9 @@ public static class VBuildingSettings
     public static class Defaults
     {
         public const string ThemeMode = "system";
-        public const string AccentColor = "#1565c0";
+        public const string AccentColor = "#12b3a8";
         public const string Density = "comfortable";
-        public const string BorderRadius = "8";
+        public const string BorderRadius = "14";
         public const string FontSize = "14";
     }
 }

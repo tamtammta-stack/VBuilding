@@ -1,5 +1,9 @@
 using AutoMapper;
+using VBuilding.Billing;
+using VBuilding.Billing.Dtos;
 using VBuilding.Buildings;
+using VBuilding.Maintenance;
+using VBuilding.Maintenance.Dtos;
 using VBuilding.Buildings.Dtos;
 using VBuilding.Pets;
 using VBuilding.Residents;
@@ -41,5 +45,16 @@ public class VBuildingApplicationAutoMapperProfile : Profile
             .ForMember(d => d.ResidentName, o => o.Ignore());
 
         CreateMap<Pet, PetDto>();
+
+        CreateMap<FeeType, FeeTypeDto>()
+            .ForMember(d => d.UsageCount, o => o.Ignore());
+
+        // The list query already produces the flat DTO; the detail type only adds collections.
+        CreateMap<InvoiceDto, InvoiceDetailDto>()
+            .ForMember(d => d.Items, o => o.Ignore())
+            .ForMember(d => d.Payments, o => o.Ignore());
+
+        CreateMap<MaintenanceRequestDto, MaintenanceRequestDetailDto>()
+            .ForMember(d => d.Comments, o => o.Ignore());
     }
 }

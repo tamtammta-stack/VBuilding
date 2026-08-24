@@ -36,6 +36,32 @@ export const P = {
     delete: 'VBuilding.Vehicles.Delete',
   },
   import: 'VBuilding.Import',
+  feeTypes: {
+    view: 'VBuilding.FeeTypes',
+    create: 'VBuilding.FeeTypes.Create',
+    edit: 'VBuilding.FeeTypes.Edit',
+    delete: 'VBuilding.FeeTypes.Delete',
+  },
+  invoices: {
+    view: 'VBuilding.Invoices',
+    create: 'VBuilding.Invoices.Create',
+    edit: 'VBuilding.Invoices.Edit',
+    delete: 'VBuilding.Invoices.Delete',
+    generate: 'VBuilding.Invoices.Generate',
+    collect: 'VBuilding.Invoices.Collect',
+  },
+  maintenance: {
+    view: 'VBuilding.Maintenance',
+    create: 'VBuilding.Maintenance.Create',
+    edit: 'VBuilding.Maintenance.Edit',
+    delete: 'VBuilding.Maintenance.Delete',
+    assign: 'VBuilding.Maintenance.Assign',
+    process: 'VBuilding.Maintenance.Process',
+  },
+  reports: {
+    view: 'VBuilding.Reports',
+    export: 'VBuilding.Reports.Export',
+  },
   users: {
     view: 'AbpIdentity.Users',
     create: 'AbpIdentity.Users.Create',

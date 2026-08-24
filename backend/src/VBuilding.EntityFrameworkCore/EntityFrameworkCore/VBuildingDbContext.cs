@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
+using VBuilding.Billing;
 using VBuilding.Buildings;
+using VBuilding.Maintenance;
 using VBuilding.Pets;
 using VBuilding.Residents;
 using VBuilding.Vehicles;
@@ -37,6 +39,16 @@ public class VBuildingDbContext :
     public DbSet<Resident> Residents { get; set; }
     public DbSet<Vehicle> Vehicles { get; set; }
     public DbSet<Pet> Pets { get; set; }
+
+    // --- Billing ---
+    public DbSet<FeeType> FeeTypes { get; set; }
+    public DbSet<Invoice> Invoices { get; set; }
+    public DbSet<InvoiceItem> InvoiceItems { get; set; }
+    public DbSet<Payment> Payments { get; set; }
+
+    // --- Maintenance ---
+    public DbSet<MaintenanceRequest> MaintenanceRequests { get; set; }
+    public DbSet<MaintenanceComment> MaintenanceComments { get; set; }
 
     // --- Identity (ABP) ---
     public DbSet<IdentityUser> Users { get; set; }
@@ -123,6 +135,87 @@ public class VBuildingDbContext :
             b.HasIndex(x => new { x.TenantId, x.PlateNumber }).IsUnique().HasFilter("[IsDeleted] = 0");
             b.HasOne<Apartment>().WithMany().HasForeignKey(x => x.ApartmentId).OnDelete(DeleteBehavior.Restrict);
             b.HasOne<Resident>().WithMany().HasForeignKey(x => x.ResidentId).OnDelete(DeleteBehavior.NoAction);
+        });
+
+        builder.Entity<FeeType>(b =>
+        {
+            b.ToTable(VBuildingConsts.DbTablePrefix + "FeeTypes", VBuildingConsts.DbSchema);
+            b.ConfigureByConvention();
+            b.Property(x => x.Code).IsRequired().HasMaxLength(VBuildingConsts.MaxLengths.Code);
+            b.Property(x => x.Name).IsRequired().HasMaxLength(VBuildingConsts.MaxLengths.Name);
+            b.Property(x => x.Unit).HasMaxLength(VBuildingConsts.MaxLengths.Code);
+            b.Property(x => x.Note).HasMaxLength(VBuildingConsts.MaxLengths.Note);
+            b.Property(x => x.UnitPrice).HasPrecision(18, 2);
+            b.HasIndex(x => new { x.TenantId, x.Code }).IsUnique().HasFilter("[IsDeleted] = 0");
+        });
+
+        builder.Entity<Invoice>(b =>
+        {
+            b.ToTable(VBuildingConsts.DbTablePrefix + "Invoices", VBuildingConsts.DbSchema);
+            b.ConfigureByConvention();
+            b.Property(x => x.Code).IsRequired().HasMaxLength(VBuildingConsts.MaxLengths.Code);
+            b.Property(x => x.Note).HasMaxLength(VBuildingConsts.MaxLengths.Note);
+            b.Property(x => x.TotalAmount).HasPrecision(18, 2);
+            b.Property(x => x.PaidAmount).HasPrecision(18, 2);
+            b.Ignore(x => x.Outstanding);
+
+            // One invoice per apartment per period keeps re-running the generator safe.
+            b.HasIndex(x => new { x.ApartmentId, x.PeriodYear, x.PeriodMonth })
+                .IsUnique().HasFilter("[IsDeleted] = 0");
+            b.HasIndex(x => new { x.BuildingId, x.Status });
+
+            b.HasOne<Building>().WithMany().HasForeignKey(x => x.BuildingId).OnDelete(DeleteBehavior.Restrict);
+            b.HasOne<Apartment>().WithMany().HasForeignKey(x => x.ApartmentId).OnDelete(DeleteBehavior.Restrict);
+            b.HasMany(x => x.Items).WithOne().HasForeignKey(x => x.InvoiceId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<InvoiceItem>(b =>
+        {
+            b.ToTable(VBuildingConsts.DbTablePrefix + "InvoiceItems", VBuildingConsts.DbSchema);
+            b.ConfigureByConvention();
+            b.Property(x => x.Description).IsRequired().HasMaxLength(VBuildingConsts.MaxLengths.Name);
+            b.Property(x => x.Quantity).HasPrecision(18, 2);
+            b.Property(x => x.UnitPrice).HasPrecision(18, 2);
+            b.Property(x => x.Amount).HasPrecision(18, 2);
+            b.HasOne<FeeType>().WithMany().HasForeignKey(x => x.FeeTypeId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<Payment>(b =>
+        {
+            b.ToTable(VBuildingConsts.DbTablePrefix + "Payments", VBuildingConsts.DbSchema);
+            b.ConfigureByConvention();
+            b.Property(x => x.Amount).HasPrecision(18, 2);
+            b.Property(x => x.Reference).HasMaxLength(VBuildingConsts.MaxLengths.Code);
+            b.Property(x => x.Note).HasMaxLength(VBuildingConsts.MaxLengths.Note);
+            b.HasIndex(x => x.InvoiceId);
+            b.HasOne<Invoice>().WithMany().HasForeignKey(x => x.InvoiceId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<MaintenanceRequest>(b =>
+        {
+            b.ToTable(VBuildingConsts.DbTablePrefix + "MaintenanceRequests", VBuildingConsts.DbSchema);
+            b.ConfigureByConvention();
+            b.Property(x => x.Code).IsRequired().HasMaxLength(VBuildingConsts.MaxLengths.Code);
+            b.Property(x => x.Title).IsRequired().HasMaxLength(VBuildingConsts.MaxLengths.Name);
+            b.Property(x => x.Description).HasMaxLength(2000);
+            b.Property(x => x.Resolution).HasMaxLength(2000);
+            b.Ignore(x => x.IsOverdue);
+
+            b.HasIndex(x => new { x.TenantId, x.Code }).IsUnique().HasFilter("[IsDeleted] = 0");
+            b.HasIndex(x => new { x.BuildingId, x.Status });
+
+            b.HasOne<Building>().WithMany().HasForeignKey(x => x.BuildingId).OnDelete(DeleteBehavior.Restrict);
+            b.HasOne<Apartment>().WithMany().HasForeignKey(x => x.ApartmentId).OnDelete(DeleteBehavior.NoAction);
+            b.HasOne<Floor>().WithMany().HasForeignKey(x => x.FloorId).OnDelete(DeleteBehavior.NoAction);
+            b.HasMany(x => x.Comments).WithOne().HasForeignKey(x => x.RequestId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<MaintenanceComment>(b =>
+        {
+            b.ToTable(VBuildingConsts.DbTablePrefix + "MaintenanceComments", VBuildingConsts.DbSchema);
+            b.ConfigureByConvention();
+            b.Property(x => x.Content).IsRequired().HasMaxLength(2000);
+            b.HasIndex(x => x.RequestId);
         });
 
         builder.Entity<Pet>(b =>

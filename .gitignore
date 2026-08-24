@@ -24,3 +24,6 @@ npm-debug.log*
 ## Tài liệu nghiệp vụ (lưu ngoài repo)
 *.docx
 *.pdf
+
+## Docker / deploy
+.env

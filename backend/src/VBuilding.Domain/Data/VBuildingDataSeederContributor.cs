@@ -2,7 +2,9 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using VBuilding.Billing;
 using VBuilding.Buildings;
+using VBuilding.Maintenance;
 using VBuilding.Localization;
 using VBuilding.Permissions;
 using VBuilding.Pets;
@@ -28,6 +30,7 @@ public class VBuildingDataSeederContributor : IDataSeedContributor, ITransientDe
 
     private readonly IdentityRoleManager _roleManager;
     private readonly IIdentityRoleRepository _roleRepository;
+    private readonly IIdentityUserRepository _userRepository;
     private readonly IPermissionManager _permissionManager;
     private readonly IRepository<Building, Guid> _buildingRepository;
     private readonly IRepository<Floor, Guid> _floorRepository;
@@ -35,6 +38,10 @@ public class VBuildingDataSeederContributor : IDataSeedContributor, ITransientDe
     private readonly IRepository<Resident, Guid> _residentRepository;
     private readonly IRepository<Vehicle, Guid> _vehicleRepository;
     private readonly IRepository<Pet, Guid> _petRepository;
+    private readonly IRepository<FeeType, Guid> _feeTypeRepository;
+    private readonly IRepository<Invoice, Guid> _invoiceRepository;
+    private readonly IRepository<Payment, Guid> _paymentRepository;
+    private readonly IRepository<MaintenanceRequest, Guid> _maintenanceRepository;
     private readonly IGuidGenerator _guidGenerator;
     private readonly ICurrentTenant _currentTenant;
     private readonly IStringLocalizer<VBuildingResource> _localizer;
@@ -44,6 +51,7 @@ public class VBuildingDataSeederContributor : IDataSeedContributor, ITransientDe
     public VBuildingDataSeederContributor(
         IdentityRoleManager roleManager,
         IIdentityRoleRepository roleRepository,
+        IIdentityUserRepository userRepository,
         IPermissionManager permissionManager,
         IRepository<Building, Guid> buildingRepository,
         IRepository<Floor, Guid> floorRepository,
@@ -51,12 +59,17 @@ public class VBuildingDataSeederContributor : IDataSeedContributor, ITransientDe
         IRepository<Resident, Guid> residentRepository,
         IRepository<Vehicle, Guid> vehicleRepository,
         IRepository<Pet, Guid> petRepository,
+        IRepository<FeeType, Guid> feeTypeRepository,
+        IRepository<Invoice, Guid> invoiceRepository,
+        IRepository<Payment, Guid> paymentRepository,
+        IRepository<MaintenanceRequest, Guid> maintenanceRepository,
         IGuidGenerator guidGenerator,
         ICurrentTenant currentTenant,
         IStringLocalizer<VBuildingResource> localizer)
     {
         _roleManager = roleManager;
         _roleRepository = roleRepository;
+        _userRepository = userRepository;
         _permissionManager = permissionManager;
         _buildingRepository = buildingRepository;
         _floorRepository = floorRepository;
@@ -64,6 +77,10 @@ public class VBuildingDataSeederContributor : IDataSeedContributor, ITransientDe
         _residentRepository = residentRepository;
         _vehicleRepository = vehicleRepository;
         _petRepository = petRepository;
+        _feeTypeRepository = feeTypeRepository;
+        _invoiceRepository = invoiceRepository;
+        _paymentRepository = paymentRepository;
+        _maintenanceRepository = maintenanceRepository;
         _guidGenerator = guidGenerator;
         _currentTenant = currentTenant;
         _localizer = localizer;
@@ -75,6 +92,9 @@ public class VBuildingDataSeederContributor : IDataSeedContributor, ITransientDe
         using (_currentTenant.Change(context.TenantId))
         {
             await SeedRolesAsync();
+            // Fee types must exist before the demo building, because seeding the
+            // building also creates its invoices.
+            await SeedFeeTypesAsync();
             await SeedDemoBuildingAsync();
         }
     }
@@ -97,6 +117,15 @@ public class VBuildingDataSeederContributor : IDataSeedContributor, ITransientDe
             VBuildingPermissions.Vehicles.Edit, VBuildingPermissions.Vehicles.Delete,
             VBuildingPermissions.Pets.Default, VBuildingPermissions.Pets.Manage,
             VBuildingPermissions.Import.Default,
+            VBuildingPermissions.FeeTypes.Default, VBuildingPermissions.FeeTypes.Create,
+            VBuildingPermissions.FeeTypes.Edit, VBuildingPermissions.FeeTypes.Delete,
+            VBuildingPermissions.Invoices.Default, VBuildingPermissions.Invoices.Create,
+            VBuildingPermissions.Invoices.Edit, VBuildingPermissions.Invoices.Delete,
+            VBuildingPermissions.Invoices.Generate, VBuildingPermissions.Invoices.Collect,
+            VBuildingPermissions.MaintenanceRequests.Default, VBuildingPermissions.MaintenanceRequests.Create,
+            VBuildingPermissions.MaintenanceRequests.Edit, VBuildingPermissions.MaintenanceRequests.Delete,
+            VBuildingPermissions.MaintenanceRequests.Assign, VBuildingPermissions.MaintenanceRequests.Process,
+            VBuildingPermissions.Reports.Default, VBuildingPermissions.Reports.Export,
             IdentityPermissions.Users.Default, IdentityPermissions.Users.Create,
             IdentityPermissions.Users.Update, IdentityPermissions.Users.ManagePermissions,
             IdentityPermissions.Roles.Default
@@ -108,18 +137,24 @@ public class VBuildingDataSeederContributor : IDataSeedContributor, ITransientDe
             VBuildingPermissions.Apartments.Default,
             VBuildingPermissions.Residents.Default,
             VBuildingPermissions.Vehicles.Default,
-            VBuildingPermissions.Pets.Default
+            VBuildingPermissions.Pets.Default,
+            VBuildingPermissions.MaintenanceRequests.Default, VBuildingPermissions.MaintenanceRequests.Create
         }),
 
         (VBuildingRoles.Technician, new[]
         {
             VBuildingPermissions.Buildings.Default,
-            VBuildingPermissions.Apartments.Default
+            VBuildingPermissions.Apartments.Default,
+            VBuildingPermissions.MaintenanceRequests.Default,
+            VBuildingPermissions.MaintenanceRequests.Process
         }),
 
         (VBuildingRoles.Resident, new[]
         {
-            VBuildingPermissions.Vehicles.Default
+            VBuildingPermissions.Vehicles.Default,
+            VBuildingPermissions.Invoices.Default,
+            VBuildingPermissions.MaintenanceRequests.Default,
+            VBuildingPermissions.MaintenanceRequests.Create
         })
     };
 
@@ -210,7 +245,173 @@ public class VBuildingDataSeederContributor : IDataSeedContributor, ITransientDe
                 Breed = "Poodle", Color = "Nâu", VaccinatedAt = DateTime.UtcNow.AddMonths(-2)
             }, autoSave: true);
 
+        await SeedInvoicesAsync(building, ordered);
+        await SeedMaintenanceAsync(building, ordered);
+
         Logger.LogInformation("Created demo data for building {Building}", building.Name);
+    }
+
+    // ---------------- billing & maintenance demo ----------------
+
+    private static readonly (string Code, string Name, FeeCalculation Calculation, decimal UnitPrice, string Unit)[]
+        FeeTypeDefinitions =
+        {
+            ("MGMT", "Phí quản lý", FeeCalculation.PerSquareMeter, 12_000, "VND/m²"),
+            ("PARK", "Phí gửi xe", FeeCalculation.PerVehicle, 1_200_000, "VND/xe"),
+            ("WATER", "Phí nước", FeeCalculation.PerResident, 90_000, "VND/người"),
+            ("SERVICE", "Phí tiện ích chung", FeeCalculation.Fixed, 50_000, "VND")
+        };
+
+    private async Task SeedFeeTypesAsync()
+    {
+        if (await _feeTypeRepository.AnyAsync()) return;
+
+        var feeTypes = FeeTypeDefinitions
+            .Select(definition => new FeeType(_guidGenerator.Create(), _currentTenant.Id,
+                definition.Code, definition.Name, definition.Calculation, definition.UnitPrice)
+            {
+                Unit = definition.Unit
+            })
+            .ToList();
+
+        await _feeTypeRepository.InsertManyAsync(feeTypes, autoSave: true);
+        Logger.LogInformation("Created {Count} fee types", feeTypes.Count);
+    }
+
+    /// <summary>
+    /// Six months of invoices so the charts and collection rates have something to show.
+    /// Older periods are settled, the two most recent ones are only partly collected.
+    /// </summary>
+    private async Task SeedInvoicesAsync(Building building, List<Apartment> apartments)
+    {
+        if (await _invoiceRepository.AnyAsync()) return;
+
+        var feeTypes = await _feeTypeRepository.GetListAsync();
+        if (feeTypes.Count == 0) return;
+
+        var invoices = new List<Invoice>();
+        var payments = new List<Payment>();
+        var today = DateTime.UtcNow;
+
+        for (var offset = 5; offset >= 0; offset--)
+        {
+            var period = new DateTime(today.Year, today.Month, 1).AddMonths(-offset);
+            var issueDate = period;
+            var dueDate = period.AddDays(15);
+
+            foreach (var (apartment, index) in apartments.Select((a, i) => (a, i)))
+            {
+                var invoice = new Invoice(_guidGenerator.Create(), _currentTenant.Id, building.Id, apartment.Id,
+                    $"{building.Code}-{apartment.Code}-{period:yyyyMM}", period.Year, period.Month,
+                    issueDate, dueDate);
+
+                foreach (var feeType in feeTypes)
+                {
+                    var quantity = feeType.Calculation switch
+                    {
+                        FeeCalculation.PerSquareMeter => apartment.Area,
+                        FeeCalculation.PerVehicle => index % 3 == 0 ? 1 : 0,
+                        FeeCalculation.PerResident => index % 4 == 0 ? 3 : 2,
+                        _ => 1
+                    };
+
+                    if (quantity <= 0) continue;
+                    invoice.AddItem(_guidGenerator.Create(), feeType.Id, feeType.Name, quantity, feeType.UnitPrice);
+                }
+
+                invoice.Issue();
+
+                // Everything older than two months is paid; recent periods are mixed.
+                var isSettled = offset >= 2 || (offset == 1 && index % 4 != 0) || (offset == 0 && index % 3 == 0);
+                if (isSettled)
+                {
+                    invoice.ApplyPayment(invoice.TotalAmount);
+                    payments.Add(new Payment(_guidGenerator.Create(), _currentTenant.Id, invoice.Id,
+                        invoice.TotalAmount, dueDate.AddDays(-3), PaymentMethod.BankTransfer)
+                    {
+                        Reference = $"FT{period:yyMM}{index:00}"
+                    });
+                }
+                else if (offset == 0 && index % 5 == 0)
+                {
+                    var half = Math.Round(invoice.TotalAmount / 2, 0);
+                    invoice.ApplyPayment(half);
+                    payments.Add(new Payment(_guidGenerator.Create(), _currentTenant.Id, invoice.Id,
+                        half, today.AddDays(-2), PaymentMethod.QrCode));
+                }
+
+                invoice.RefreshStatus(today);
+                invoices.Add(invoice);
+            }
+        }
+
+        await _invoiceRepository.InsertManyAsync(invoices, autoSave: true);
+        await _paymentRepository.InsertManyAsync(payments, autoSave: true);
+        Logger.LogInformation("Created {Count} demo invoices", invoices.Count);
+    }
+
+    private async Task SeedMaintenanceAsync(Building building, List<Apartment> apartments)
+    {
+        if (await _maintenanceRepository.AnyAsync()) return;
+
+        var samples = new (string Title, MaintenanceCategory Category, MaintenancePriority Priority,
+            MaintenanceStatus Status, int ApartmentIndex, int DaysAgo)[]
+            {
+                ("Rò rỉ nước nhà vệ sinh", MaintenanceCategory.Water, MaintenancePriority.High,
+                    MaintenanceStatus.InProgress, 0, 2),
+                ("Đèn hành lang không sáng", MaintenanceCategory.Electricity, MaintenancePriority.Normal,
+                    MaintenanceStatus.New, 1, 4),
+                ("Điều hòa không lạnh", MaintenanceCategory.AirConditioning, MaintenancePriority.High,
+                    MaintenanceStatus.Completed, 2, 12),
+                ("Thang máy phát ra tiếng kêu", MaintenanceCategory.Elevator, MaintenancePriority.Urgent,
+                    MaintenanceStatus.InProgress, 0, 1),
+                ("Cửa sổ kẹt, khó đóng mở", MaintenanceCategory.Other, MaintenancePriority.Low,
+                    MaintenanceStatus.Completed, 1, 20),
+                ("Ổ cắm điện bị lỏng", MaintenanceCategory.Electricity, MaintenancePriority.Normal,
+                    MaintenanceStatus.Assigned, 2, 6),
+                ("Kiểm tra bình chữa cháy tầng 2", MaintenanceCategory.FireSafety, MaintenancePriority.Normal,
+                    MaintenanceStatus.New, 1, 9),
+                ("Vệ sinh khu vực sảnh", MaintenanceCategory.Cleaning, MaintenancePriority.Low,
+                    MaintenanceStatus.Closed, 0, 25)
+            };
+
+        // Tickets are assigned to the admin account so the board shows a real name.
+        var assignee = await _userRepository.FindByNormalizedUserNameAsync("ADMIN");
+        var requests = new List<MaintenanceRequest>();
+        var index = 1;
+
+        foreach (var sample in samples)
+        {
+            var createdAt = DateTime.UtcNow.AddDays(-sample.DaysAgo);
+            var apartment = apartments.ElementAtOrDefault(sample.ApartmentIndex);
+
+            var request = new MaintenanceRequest(_guidGenerator.Create(), _currentTenant.Id, building.Id,
+                $"MT-{building.Code}-{createdAt:yyMM}-{index:000}", sample.Title,
+                sample.Category, sample.Priority, createdAt)
+            {
+                ApartmentId = apartment?.Id,
+                FloorId = apartment?.FloorId,
+                Description = sample.Title,
+                // Back-date the ticket so the SLA figures in the report look realistic.
+                CreationTime = createdAt
+            };
+
+            if (sample.Status is not MaintenanceStatus.New && assignee is not null)
+            {
+                // Assigning first keeps the entity rules happy before the status is moved on.
+                request.AssignTo(assignee.Id);
+                request.ChangeStatus(sample.Status,
+                    sample.Status is MaintenanceStatus.Completed or MaintenanceStatus.Closed
+                        ? "Đã kiểm tra và xử lý xong."
+                        : null);
+            }
+
+            requests.Add(request);
+            index++;
+        }
+
+        await _maintenanceRepository.InsertManyAsync(requests, autoSave: true);
+        Logger.LogInformation("Created {Count} demo maintenance requests", requests.Count);
     }
 
     private Resident NewResident(Guid apartmentId, string fullName, string phone, Gender gender,

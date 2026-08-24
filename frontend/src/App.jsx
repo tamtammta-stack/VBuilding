@@ -5,6 +5,9 @@ import RequirePermission from './components/RequirePermission';
 import { AuthProvider } from './context/AuthContext';
 import { ThemeSettingsProvider } from './theme/ThemeSettingsContext';
 import ApartmentsPage from './pages/ApartmentsPage';
+import FeesPage from './pages/FeesPage';
+import MaintenancePage from './pages/MaintenancePage';
+import ReportsPage from './pages/ReportsPage';
 import BuildingsPage from './pages/BuildingsPage';
 import ChangePasswordPage from './pages/ChangePasswordPage';
 import DashboardPage from './pages/DashboardPage';
@@ -71,6 +74,30 @@ export default function App() {
                 element={
                   <RequirePermission permission={P.vehicles.view}>
                     <VehiclesPage />
+                  </RequirePermission>
+                }
+              />
+              <Route
+                path="/fees"
+                element={
+                  <RequirePermission permission={P.invoices.view}>
+                    <FeesPage />
+                  </RequirePermission>
+                }
+              />
+              <Route
+                path="/maintenance"
+                element={
+                  <RequirePermission permission={P.maintenance.view}>
+                    <MaintenancePage />
+                  </RequirePermission>
+                }
+              />
+              <Route
+                path="/reports"
+                element={
+                  <RequirePermission permission={P.reports.view}>
+                    <ReportsPage />
                   </RequirePermission>
                 }
               />

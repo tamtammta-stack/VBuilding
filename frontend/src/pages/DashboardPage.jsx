@@ -1,63 +1,37 @@
-import {
-  Box,
-  Card,
-  CardActionArea,
-  CardContent,
-  Chip,
-  Grid,
-  LinearProgress,
-  Stack,
-  Typography,
-} from '@mui/material';
+import { Box, Card, CardContent, Chip, Grid, LinearProgress, Stack, Typography } from '@mui/material';
+import { useTheme } from '@mui/material/styles';
 import ApartmentIcon from '@mui/icons-material/Apartment';
+import PaidIcon from '@mui/icons-material/Paid';
 import DirectionsCarIcon from '@mui/icons-material/DirectionsCar';
 import GroupsIcon from '@mui/icons-material/Groups';
 import MeetingRoomIcon from '@mui/icons-material/MeetingRoom';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
+import {
+  Area,
+  AreaChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip as ChartTooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
 import api from '../api/client';
 import PageHeader from '../components/PageHeader';
+import StatCard from '../components/StatCard';
+import { formatCompact, formatCurrency } from '../api/enums';
 import { P } from '../api/permissions';
 import { useAuth } from '../context/AuthContext';
-
-/** Small stat tile; clicking it jumps to the matching screen. */
-function StatCard({ icon, label, value, color, onClick }) {
-  const content = (
-    <CardContent>
-      <Stack direction="row" spacing={2} alignItems="center">
-        <Box
-          sx={{
-            width: 46,
-            height: 46,
-            borderRadius: 2,
-            display: 'grid',
-            placeItems: 'center',
-            bgcolor: `${color}.main`,
-            color: `${color}.contrastText`,
-          }}
-        >
-          {icon}
-        </Box>
-        <Box>
-          <Typography variant="overline" color="text.secondary" lineHeight={1.2}>
-            {label}
-          </Typography>
-          <Typography variant="h5">{value ?? '—'}</Typography>
-        </Box>
-      </Stack>
-    </CardContent>
-  );
-
-  return <Card>{onClick ? <CardActionArea onClick={onClick}>{content}</CardActionArea> : content}</Card>;
-}
 
 export default function DashboardPage() {
   const { t } = useTranslation();
   const { user, roles, permissions, can } = useAuth();
   const navigate = useNavigate();
+  const theme = useTheme();
 
   const [stats, setStats] = useState({});
+  const [revenue, setRevenue] = useState([]);
 
   useEffect(() => {
     let mounted = true;
@@ -83,6 +57,29 @@ export default function DashboardPage() {
         if (can(P.vehicles.view)) {
           const { data } = await api.get('/api/app/vehicle', { params: { MaxResultCount: 1 } });
           next.vehicles = data.totalCount;
+        }
+        if (can(P.reports.view)) {
+          const { data } = await api.get('/api/app/report/overview', {
+            params: { year: new Date().getFullYear() },
+          });
+          next.collected = data.collectedRevenue;
+          next.outstanding = data.outstandingRevenue;
+          next.collectionRate = data.collectionRate;
+
+          // Only the last six months are worth showing on the dashboard.
+          const month = new Date().getMonth() + 1;
+          if (mounted) {
+            setRevenue(
+              (data.monthlyRevenue ?? [])
+                // Six most recent months, without dropping to a single point early in the year.
+                .filter((row) => (month - row.month + 12) % 12 < 6)
+                .map((row) => ({
+                  label: String(row.month).padStart(2, '0'),
+                  total: row.totalAmount,
+                  collected: row.collectedAmount,
+                })),
+            );
+          }
         }
       } catch {
         // Dashboard tiles are best-effort; a failure just leaves them empty.
@@ -145,6 +142,66 @@ export default function DashboardPage() {
           />
         </Grid>
       </Grid>
+
+      {can(P.reports.view) && (
+        <Grid container spacing={2}>
+          <Grid item xs={12} md={4}>
+            <StatCard
+              icon={<PaidIcon />}
+              color="success"
+              label={t('fees.summaryCollected')}
+              value={formatCurrency(stats.collected ?? 0)}
+              hint={t('fees.collectionRate', { rate: stats.collectionRate ?? 0 })}
+              onClick={() => navigate('/fees')}
+            />
+          </Grid>
+          <Grid item xs={12} md={8}>
+            <Card>
+              <CardContent>
+                <Typography variant="subtitle2" gutterBottom>
+                  {t('reports.monthlyRevenue')}
+                </Typography>
+                <Box sx={{ height: 210 }}>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart data={revenue}>
+                      <defs>
+                        <linearGradient id="revenueFill" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor={theme.palette.primary.main} stopOpacity={0.35} />
+                          <stop offset="100%" stopColor={theme.palette.primary.main} stopOpacity={0} />
+                        </linearGradient>
+                      </defs>
+                      <CartesianGrid strokeDasharray="3 3" stroke={theme.palette.divider} vertical={false} />
+                      <XAxis dataKey="label" stroke={theme.palette.text.secondary} fontSize={12} />
+                      <YAxis
+                        stroke={theme.palette.text.secondary}
+                        fontSize={12}
+                        width={60}
+                        tickFormatter={formatCompact}
+                      />
+                      <ChartTooltip
+                        formatter={(value) => formatCurrency(value)}
+                        contentStyle={{
+                          background: theme.palette.background.paper,
+                          border: `1px solid ${theme.palette.divider}`,
+                          borderRadius: 12,
+                        }}
+                      />
+                      <Area
+                        type="monotone"
+                        dataKey="collected"
+                        name={t('reports.collected')}
+                        stroke={theme.palette.primary.main}
+                        strokeWidth={2}
+                        fill="url(#revenueFill)"
+                      />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </Box>
+              </CardContent>
+            </Card>
+          </Grid>
+        </Grid>
+      )}
 
       <Grid container spacing={2}>
         {occupancy !== null && (

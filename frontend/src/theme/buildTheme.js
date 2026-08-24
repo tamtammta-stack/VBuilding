@@ -1,8 +1,8 @@
-import { createTheme } from '@mui/material/styles';
+import { alpha, createTheme } from '@mui/material/styles';
 
 export const ACCENT_COLORS = [
+  { value: '#12b3a8', key: 'mint' },
   { value: '#1565c0', key: 'blue' },
-  { value: '#00897b', key: 'teal' },
   { value: '#2e7d32', key: 'green' },
   { value: '#6a1b9a', key: 'purple' },
   { value: '#ef6c00', key: 'orange' },
@@ -12,9 +12,9 @@ export const ACCENT_COLORS = [
 
 export const DEFAULT_PREFERENCES = {
   themeMode: 'system',
-  accentColor: '#1565c0',
+  accentColor: '#12b3a8',
   density: 'comfortable',
-  borderRadius: 8,
+  borderRadius: 14,
   fontSize: 14,
 };
 
@@ -26,7 +26,8 @@ export function resolveMode(themeMode) {
 
 /**
  * Builds the MUI theme from the user's preferences.
- * Every screen reads colours from the theme, so nothing needs to know about dark mode.
+ * The look follows the product design: soft cards, generous radius, a tinted
+ * page background and an accent colour used sparingly for actions and highlights.
  */
 export function buildTheme(preferences) {
   const { accentColor, density, borderRadius, fontSize } = { ...DEFAULT_PREFERENCES, ...preferences };
@@ -34,68 +35,150 @@ export function buildTheme(preferences) {
   const compact = density === 'compact';
   const isDark = mode === 'dark';
 
+  const paper = isDark ? '#161c24' : '#ffffff';
+  const canvas = isDark ? '#0f141a' : '#f2f8f8';
+  const divider = isDark ? alpha('#ffffff', 0.09) : alpha('#0f172a', 0.08);
+
   return createTheme({
     palette: {
       mode,
       primary: { main: accentColor },
-      secondary: { main: '#ef6c00' },
-      background: isDark
-        ? { default: '#12161c', paper: '#1a2027' }
-        : { default: '#f4f6fa', paper: '#ffffff' },
+      secondary: { main: isDark ? '#7dd3c8' : '#0e8f86' },
+      success: { main: '#2e9e5b' },
+      warning: { main: '#e8a33d' },
+      error: { main: '#e2565a' },
+      divider,
+      background: { default: canvas, paper },
+      text: isDark
+        ? { primary: '#e8eef2', secondary: alpha('#e8eef2', 0.62) }
+        : { primary: '#16202a', secondary: '#6b7a88' },
     },
     shape: { borderRadius },
     spacing: compact ? 6 : 8,
     typography: {
       fontFamily: 'Inter, Segoe UI, Roboto, Arial, sans-serif',
       fontSize,
-      h5: { fontWeight: 700 },
+      h4: { fontWeight: 700, letterSpacing: '-0.5px' },
+      h5: { fontWeight: 700, letterSpacing: '-0.3px' },
       h6: { fontWeight: 600 },
+      subtitle2: { fontWeight: 600 },
+      overline: { letterSpacing: '0.6px', fontWeight: 600 },
       button: { textTransform: 'none', fontWeight: 600 },
     },
+    shadows: buildSoftShadows(isDark),
     components: {
-      MuiCard: {
-        defaultProps: { elevation: 0 },
+      MuiCssBaseline: {
         styleOverrides: {
-          root: ({ theme }) => ({
-            border: `1px solid ${theme.palette.divider}`,
-            backgroundImage: 'none',
-          }),
+          // Slim, unobtrusive scrollbars that match the surface colours.
+          '*::-webkit-scrollbar': { width: 10, height: 10 },
+          '*::-webkit-scrollbar-thumb': {
+            backgroundColor: isDark ? alpha('#ffffff', 0.16) : alpha('#0f172a', 0.16),
+            borderRadius: 8,
+            border: '2px solid transparent',
+            backgroundClip: 'content-box',
+          },
         },
       },
-      MuiPaper: {
-        styleOverrides: { root: { backgroundImage: 'none' } },
+      MuiCard: {
+        defaultProps: { elevation: 1 },
+        styleOverrides: {
+          root: {
+            border: `1px solid ${divider}`,
+            backgroundImage: 'none',
+            borderRadius: borderRadius + 4,
+          },
+        },
+      },
+      MuiPaper: { styleOverrides: { root: { backgroundImage: 'none' } } },
+      MuiTableContainer: {
+        styleOverrides: {
+          root: { border: `1px solid ${divider}`, borderRadius: borderRadius + 4 },
+        },
       },
       MuiTableCell: {
         styleOverrides: {
-          root: { paddingTop: compact ? 4 : 10, paddingBottom: compact ? 4 : 10 },
-          head: ({ theme }) => ({
+          root: {
+            borderColor: divider,
+            paddingTop: compact ? 6 : 12,
+            paddingBottom: compact ? 6 : 12,
+          },
+          head: {
             fontWeight: 700,
             whiteSpace: 'nowrap',
-            backgroundColor: theme.palette.mode === 'dark' ? '#212a34' : '#eef1f6',
-          }),
+            color: isDark ? alpha('#e8eef2', 0.7) : '#6b7a88',
+            backgroundColor: isDark ? alpha('#ffffff', 0.03) : alpha('#0f172a', 0.02),
+          },
         },
       },
       MuiTableRow: {
         styleOverrides: {
-          root: ({ theme }) => ({
+          root: {
             '&:last-child td': { borderBottom: 0 },
-            '&:hover': { backgroundColor: theme.palette.action.hover },
-          }),
+            '&:hover': { backgroundColor: alpha(accentColor, isDark ? 0.08 : 0.04) },
+          },
         },
       },
-      MuiButton: { defaultProps: { disableElevation: true } },
+      MuiButton: {
+        defaultProps: { disableElevation: true },
+        styleOverrides: {
+          root: { borderRadius: 999, paddingInline: 18 },
+          sizeSmall: { paddingInline: 14 },
+        },
+      },
       MuiTextField: { defaultProps: { size: compact ? 'small' : 'medium' } },
-      MuiChip: { styleOverrides: { root: { fontWeight: 600 } } },
+      MuiOutlinedInput: { styleOverrides: { root: { borderRadius: borderRadius } } },
+      MuiChip: {
+        styleOverrides: {
+          root: { fontWeight: 600, borderRadius: 8 },
+          sizeSmall: { height: 24 },
+        },
+      },
       MuiListItemButton: {
         styleOverrides: {
-          root: ({ theme }) => ({
-            borderRadius: theme.shape.borderRadius,
-            marginInline: 8,
-            marginBlock: 2,
-          }),
+          root: {
+            borderRadius: 12,
+            marginInline: 10,
+            marginBlock: 3,
+            '&.Mui-selected': {
+              backgroundColor: accentColor,
+              color: '#ffffff',
+              '& .MuiListItemIcon-root': { color: '#ffffff' },
+              '&:hover': { backgroundColor: accentColor },
+            },
+          },
+        },
+      },
+      MuiAccordion: {
+        styleOverrides: {
+          root: {
+            border: `1px solid ${divider}`,
+            borderRadius: borderRadius,
+            '&:before': { display: 'none' },
+          },
         },
       },
       MuiTooltip: { defaultProps: { arrow: true } },
+      MuiAlert: { styleOverrides: { root: { borderRadius: borderRadius } } },
+      MuiDialog: { styleOverrides: { paper: { borderRadius: borderRadius + 6 } } },
+      MuiLinearProgress: { styleOverrides: { root: { borderRadius: 999 } } },
     },
   });
+}
+
+/**
+ * MUI needs all 25 elevation entries. The design uses wide, very light shadows
+ * instead of the default dark ones, so cards float without looking heavy.
+ */
+function buildSoftShadows(isDark) {
+  const color = isDark ? '0,0,0' : '16,32,44';
+
+  return [
+    'none',
+    `0 1px 2px rgba(${color},0.04), 0 8px 24px rgba(${color},${isDark ? 0.35 : 0.05})`,
+    `0 1px 2px rgba(${color},0.05), 0 12px 28px rgba(${color},${isDark ? 0.4 : 0.07})`,
+    ...Array.from(
+      { length: 22 },
+      (_, index) => `0 ${2 + index}px ${12 + index * 2}px rgba(${color},${isDark ? 0.42 : 0.09})`,
+    ),
+  ];
 }

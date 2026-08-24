@@ -17,7 +17,10 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material';
+import { alpha } from '@mui/material/styles';
 import ApartmentIcon from '@mui/icons-material/Apartment';
+import AssessmentIcon from '@mui/icons-material/Assessment';
+import BuildIcon from '@mui/icons-material/Build';
 import BusinessIcon from '@mui/icons-material/Business';
 import DarkModeIcon from '@mui/icons-material/DarkMode';
 import DashboardIcon from '@mui/icons-material/Dashboard';
@@ -27,7 +30,9 @@ import LanguageIcon from '@mui/icons-material/Language';
 import LightModeIcon from '@mui/icons-material/LightMode';
 import LogoutIcon from '@mui/icons-material/Logout';
 import MeetingRoomIcon from '@mui/icons-material/MeetingRoom';
+import NotificationsNoneIcon from '@mui/icons-material/NotificationsNone';
 import PeopleIcon from '@mui/icons-material/People';
+import ReceiptLongIcon from '@mui/icons-material/ReceiptLong';
 import SecurityIcon from '@mui/icons-material/Security';
 import SettingsIcon from '@mui/icons-material/Settings';
 import { useEffect, useState } from 'react';
@@ -38,7 +43,7 @@ import { SUPPORTED_LANGUAGES } from '../i18n';
 import { useAuth } from '../context/AuthContext';
 import { useThemeSettings } from '../theme/ThemeSettingsContext';
 
-const drawerWidth = 264;
+const drawerWidth = 268;
 
 // Menu entries hide themselves when the signed-in user lacks the permission.
 const menuGroups = [
@@ -50,6 +55,9 @@ const menuGroups = [
       { labelKey: 'nav.apartments', path: '/apartments', icon: <MeetingRoomIcon />, permission: P.apartments.view },
       { labelKey: 'nav.residents', path: '/residents', icon: <GroupsIcon />, permission: P.residents.view },
       { labelKey: 'nav.vehicles', path: '/vehicles', icon: <DirectionsCarIcon />, permission: P.vehicles.view },
+      { labelKey: 'nav.fees', path: '/fees', icon: <ReceiptLongIcon />, permission: P.invoices.view },
+      { labelKey: 'nav.maintenance', path: '/maintenance', icon: <BuildIcon />, permission: P.maintenance.view },
+      { labelKey: 'nav.reports', path: '/reports', icon: <AssessmentIcon />, permission: P.reports.view },
     ],
   },
   {
@@ -83,11 +91,6 @@ export default function Layout() {
     navigate('/login', { replace: true });
   }
 
-  function changeLanguage(code) {
-    i18n.changeLanguage(code);
-    setLangAnchorEl(null);
-  }
-
   /** Quick light/dark switch in the toolbar; persists straight away. */
   function toggleMode() {
     const next = { ...preferences, themeMode: mode === 'dark' ? 'light' : 'dark' };
@@ -95,36 +98,44 @@ export default function Layout() {
     save(next).catch(() => {});
   }
 
+  const displayName = user?.name || user?.userName || '';
+
   return (
     <Box sx={{ display: 'flex' }}>
       <AppBar
         position="fixed"
-        color="inherit"
         elevation={0}
         sx={{
           zIndex: (theme) => theme.zIndex.drawer + 1,
+          bgcolor: (theme) => alpha(theme.palette.background.paper, 0.85),
+          backdropFilter: 'blur(8px)',
+          color: 'text.primary',
           borderBottom: 1,
           borderColor: 'divider',
         }}
       >
         <Toolbar>
-          <Typography variant="h6" sx={{ flexGrow: 1 }}>
-            {t('common.appName')}
-          </Typography>
+          <Box sx={{ flexGrow: 1 }} />
 
           {user?.tenantId && (
-            <Chip label={t('dashboard.tenant')} size="small" color="primary" sx={{ mr: 2 }} />
+            <Chip label={t('dashboard.tenant')} size="small" color="primary" sx={{ mr: 1 }} />
           )}
 
           <Tooltip title={t(mode === 'dark' ? 'settings.mode.light' : 'settings.mode.dark')}>
-            <IconButton onClick={toggleMode}>
+            <IconButton onClick={toggleMode} color="inherit">
               {mode === 'dark' ? <LightModeIcon /> : <DarkModeIcon />}
             </IconButton>
           </Tooltip>
 
           <Tooltip title={t('common.language')}>
-            <IconButton onClick={(e) => setLangAnchorEl(e.currentTarget)}>
+            <IconButton onClick={(e) => setLangAnchorEl(e.currentTarget)} color="inherit">
               <LanguageIcon />
+            </IconButton>
+          </Tooltip>
+
+          <Tooltip title={t('common.notifications')}>
+            <IconButton color="inherit">
+              <NotificationsNoneIcon />
             </IconButton>
           </Tooltip>
 
@@ -137,31 +148,44 @@ export default function Layout() {
               <MenuItem
                 key={language.code}
                 selected={i18n.resolvedLanguage === language.code}
-                onClick={() => changeLanguage(language.code)}
+                onClick={() => {
+                  i18n.changeLanguage(language.code);
+                  setLangAnchorEl(null);
+                }}
               >
                 {language.label}
               </MenuItem>
             ))}
           </Menu>
 
-          <IconButton onClick={(e) => setAnchorEl(e.currentTarget)} sx={{ ml: 0.5 }}>
+          <Box
+            onClick={(e) => setAnchorEl(e.currentTarget)}
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 1,
+              ml: 1,
+              px: 1,
+              py: 0.5,
+              borderRadius: 999,
+              cursor: 'pointer',
+              '&:hover': { bgcolor: 'action.hover' },
+            }}
+          >
             <Avatar sx={{ width: 34, height: 34, bgcolor: 'primary.main' }}>
-              {(user?.name || user?.userName || '?')[0].toUpperCase()}
+              {(displayName || '?')[0].toUpperCase()}
             </Avatar>
-          </IconButton>
+            <Box sx={{ display: { xs: 'none', sm: 'block' }, lineHeight: 1.1 }}>
+              <Typography variant="body2" fontWeight={600}>
+                {displayName}
+              </Typography>
+              <Typography variant="caption" color="text.secondary">
+                {user?.roles?.[0]}
+              </Typography>
+            </Box>
+          </Box>
 
           <Menu anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={() => setAnchorEl(null)}>
-            <MenuItem disabled>
-              <Box>
-                <Typography variant="body2" fontWeight={600}>
-                  {user?.name ?? user?.userName}
-                </Typography>
-                <Typography variant="caption" color="text.secondary">
-                  {user?.roles?.join(', ')}
-                </Typography>
-              </Box>
-            </MenuItem>
-            <Divider />
             <MenuItem
               onClick={() => {
                 setAnchorEl(null);
@@ -181,6 +205,7 @@ export default function Layout() {
             >
               {t('common.changePassword')}
             </MenuItem>
+            <Divider />
             <MenuItem onClick={handleLogout}>
               <ListItemIcon>
                 <LogoutIcon fontSize="small" />
@@ -199,13 +224,44 @@ export default function Layout() {
           [`& .MuiDrawer-paper`]: {
             width: drawerWidth,
             boxSizing: 'border-box',
+            border: 0,
+            bgcolor: 'background.paper',
             borderRight: 1,
             borderColor: 'divider',
           },
         }}
       >
+        {/* Spacer so the brand block starts below the fixed app bar */}
         <Toolbar />
-        <Box sx={{ overflow: 'auto', py: 1 }}>
+
+        {/* Brand block */}
+        <Box sx={{ px: 2.5, py: 2, display: 'flex', alignItems: 'center', gap: 1.5 }}>
+          <Box
+            sx={{
+              width: 40,
+              height: 40,
+              borderRadius: 2.5,
+              display: 'grid',
+              placeItems: 'center',
+              color: 'primary.main',
+              bgcolor: (theme) => alpha(theme.palette.primary.main, 0.14),
+            }}
+          >
+            <ApartmentIcon />
+          </Box>
+          <Box>
+            <Typography variant="subtitle1" fontWeight={800} lineHeight={1.1}>
+              VBuilding
+            </Typography>
+            <Typography variant="caption" color="text.secondary">
+              {t('common.tagline')}
+            </Typography>
+          </Box>
+        </Box>
+
+        <Divider />
+
+        <Box sx={{ overflow: 'auto', flexGrow: 1, py: 1 }}>
           {menuGroups.map((group) => {
             const items = group.items.filter((item) => !item.permission || can(item.permission));
             if (items.length === 0) return null;
@@ -215,8 +271,11 @@ export default function Layout() {
                 key={group.key}
                 dense
                 subheader={
-                  <ListSubheader disableSticky sx={{ bgcolor: 'transparent', fontWeight: 700 }}>
-                    {t(`nav.section.${group.key}`)}
+                  <ListSubheader
+                    disableSticky
+                    sx={{ bgcolor: 'transparent', fontWeight: 700, fontSize: 11, letterSpacing: 1 }}
+                  >
+                    {t(`nav.section.${group.key}`).toUpperCase()}
                   </ListSubheader>
                 }
               >
@@ -226,13 +285,42 @@ export default function Layout() {
                     selected={location.pathname === item.path}
                     onClick={() => navigate(item.path)}
                   >
-                    <ListItemIcon sx={{ minWidth: 40 }}>{item.icon}</ListItemIcon>
-                    <ListItemText primary={t(item.labelKey)} />
+                    <ListItemIcon sx={{ minWidth: 38 }}>{item.icon}</ListItemIcon>
+                    <ListItemText
+                      primary={t(item.labelKey)}
+                      primaryTypographyProps={{ fontWeight: 600 }}
+                    />
                   </ListItemButton>
                 ))}
               </List>
             );
           })}
+        </Box>
+
+        {/* Account card pinned to the bottom, like the reference design */}
+        <Box sx={{ p: 2 }}>
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 1.5,
+              p: 1.5,
+              borderRadius: 3,
+              bgcolor: (theme) => alpha(theme.palette.primary.main, 0.08),
+            }}
+          >
+            <Avatar sx={{ width: 34, height: 34, bgcolor: 'primary.main' }}>
+              {(displayName || '?')[0].toUpperCase()}
+            </Avatar>
+            <Box sx={{ minWidth: 0 }}>
+              <Typography variant="body2" fontWeight={600} noWrap>
+                {displayName}
+              </Typography>
+              <Typography variant="caption" color="text.secondary" noWrap display="block">
+                {user?.email}
+              </Typography>
+            </Box>
+          </Box>
         </Box>
       </Drawer>
 

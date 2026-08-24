@@ -6,7 +6,11 @@ Current scope:
 
 1. **Authentication & authorization** — JWT, roles, fine-grained permissions, multi-tenancy (using ABP's Identity / PermissionManagement / TenantManagement modules).
 2. **Resident & apartment master data** — buildings, floors, apartments, residents, vehicles, pets, plus Excel import.
-3. **English / Vietnamese** everywhere — UI, API messages and Excel templates.
+3. **Fees & invoices** — fee catalogue, monthly invoice generation, payment collection.
+4. **Maintenance** — tickets with priority-driven SLA, assignment, statuses and comments.
+5. **Reports** — revenue by month, revenue structure, collection rate per building, Excel export.
+6. **English / Vietnamese** everywhere — UI, API messages and Excel templates.
+7. **Per-user appearance settings** — light/dark/system, accent colour, density, radius, font size.
 
 ## Structure
 
@@ -39,10 +43,13 @@ Requirements: **.NET 10 SDK**, **Node 20**, **SQL Server** (LocalDB is fine for 
 
 ```bash
 cd backend/src/VBuilding.EntityFrameworkCore
-dotnet ef migrations add Initial            # only once
+dotnet ef migrations add Initial            # only on a fresh clone
 cd ../VBuilding.DbMigrator
 dotnet run
 ```
+
+> After pulling changes that add entities, create the follow-up migration before running
+> DbMigrator again, e.g. `dotnet ef migrations add Billing_Maintenance`.
 
 **3. Run the API:**
 
@@ -78,7 +85,7 @@ Adding a permission means adding a constant and declaring it in the provider —
 
 **Multi-tenancy** relies on ABP's built-in support: entities implement `IMultiTenant`, `TenantId` is assigned automatically on insert, and every query is filtered by the current tenant. The tenant is resolved from a JWT claim.
 
-**Default roles** (created by DbMigrator): `admin` (full access), `manager` (building operations and user management), `security` (read residents and vehicles), `technician` (read apartments), `resident` (resident app). Permissions can be adjusted directly on the *Roles & permissions* screen.
+**Default roles** (created by DbMigrator): `admin` (full access), `manager` (building operations, billing, maintenance, reports and user management), `security` (read residents and vehicles, raise tickets), `technician` (read apartments, process tickets), `resident` (own invoices, raise tickets). Permissions can be adjusted directly on the *Roles & permissions* screen.
 
 ABP also provides out of the box: soft delete, audit logging (who created/modified/deleted what and when), account lockout after repeated failed logins, and a consistent error contract for clients.
 
@@ -113,6 +120,14 @@ Data tree: `Building → Floor → Apartment → Resident → Vehicle / Pet`.
 - **Vehicles** — plate numbers are normalized (uppercase, spaces/dashes stripped) and unique per tenant. `POST /api/app/vehicle/get-by-plate-number?plateNumber=` gives security staff a quick lookup at the gate.
 - **Resident accounts** — `POST /api/app/resident/{id}/account` creates a user, assigns the `resident` role, and forces a password change on first login.
 
+## Fees, maintenance and reports
+
+**Fees** — the fee catalogue decides how each line is priced: a fixed amount, per m², per vehicle or per resident. `POST /api/app/invoice/generate` then produces one invoice per apartment for a billing period; apartments already billed for that period are skipped, so the job is safe to re-run. Invoice status is derived, never set by hand: it follows the amounts collected and the due date (Issued → Partly paid → Paid, or Overdue once the due date passes).
+
+**Maintenance** — every ticket gets a deadline from its priority (Urgent 4h, High 24h, Normal 72h, Low 168h), which is what the SLA report measures. Tickets are grouped by floor on the board, can be assigned to a user, moved through statuses and commented on.
+
+**Reports** — revenue by month, revenue split by fee type, collection rate per building and maintenance SLA figures, all for one year and optionally one building. `GET /api/reports/export` returns the same data as a three-sheet Excel workbook.
+
 ## API
 
 ABP generates REST controllers from app services following the `/api/app/{service}/{method}` convention:
@@ -125,6 +140,13 @@ ABP generates REST controllers from app services following the `/api/app/{servic
 | Apartments | `/api/app/apartment`, `/api/app/apartment/lookup/{buildingId}` |
 | Residents | `/api/app/resident`, `POST /api/app/resident/{id}/account` |
 | Vehicles | `/api/app/vehicle`, `/api/app/vehicle/get-by-plate-number` |
+| Fee types | `/api/app/fee-type` |
+| Invoices | `/api/app/invoice`, `/api/app/invoice/summary`, `POST /api/app/invoice/generate` |
+| Payments | `POST /api/app/invoice/{id}/record-payment`, `POST /api/app/invoice/{id}/cancel` |
+| Maintenance | `/api/app/maintenance`, `/api/app/maintenance/grouped-by-floor`, `/api/app/maintenance/summary` |
+| Ticket actions | `POST /api/app/maintenance/{id}/{assign\|change-status\|comment}` |
+| Reports | `/api/app/report/overview`, `GET /api/reports/export` |
+| Appearance | `/api/app/user-preference` |
 | Excel import | `/api/import/apartments`, `/api/import/residents` |
 | Users, roles | `/api/identity/users`, `/api/identity/roles` *(ABP module)* |
 | Permissions | `/api/permission-management/permissions` *(ABP module)* |
