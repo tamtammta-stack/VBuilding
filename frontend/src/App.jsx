@@ -1,23 +1,64 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { F } from './api/features';
 import { P } from './api/permissions';
 import Layout from './components/Layout';
 import RequirePermission from './components/RequirePermission';
 import { AuthProvider } from './context/AuthContext';
-import { ThemeSettingsProvider } from './theme/ThemeSettingsContext';
-import ApartmentsPage from './pages/ApartmentsPage';
-import FeesPage from './pages/FeesPage';
-import MaintenancePage from './pages/MaintenancePage';
-import ReportsPage from './pages/ReportsPage';
+import ApartmentsPage from './pages/apartments/ApartmentsPage';
 import BuildingsPage from './pages/BuildingsPage';
+import CaseBoardPage from './pages/cases/CaseBoardPage';
+import CreateCasePage from './pages/cases/CreateCasePage';
+import IssueGroupsPage from './pages/cases/IssueGroupsPage';
+import MyCasesPage from './pages/cases/MyCasesPage';
 import ChangePasswordPage from './pages/ChangePasswordPage';
-import DashboardPage from './pages/DashboardPage';
+import DashboardPage from './pages/dashboard/DashboardPage';
+import FeesPage from './pages/fees/FeesPage';
+import AcceptInvitePage from './pages/invitations/AcceptInvitePage';
 import LoginPage from './pages/LoginPage';
-import ResidentsPage from './pages/ResidentsPage';
-import RolesPage from './pages/RolesPage';
-import SettingsPage from './pages/SettingsPage';
+import PlansPage from './pages/plans/PlansPage';
+import ReportsPage from './pages/reports/ReportsPage';
+import ResidentsPage from './pages/residents/ResidentsPage';
+import RolesPage from './pages/roles/RolesPage';
+import SettingsPage from './pages/settings/SettingsPage';
 import TenantsPage from './pages/TenantsPage';
-import UsersPage from './pages/UsersPage';
-import VehiclesPage from './pages/VehiclesPage';
+import UsersPage from './pages/users/UsersPage';
+import VehiclesPage from './pages/vehicles/VehiclesPage';
+import { ThemeSettingsProvider } from './theme/ThemeSettingsContext';
+
+/**
+ * Routes that need a specific permission on top of being signed in. The bare `RequirePermission`
+ * around `Layout` only checks authentication; these add the per-screen check, and `Layout`'s menu
+ * filters itself with the same constants — a new screen has to be added in both places.
+ *
+ * `feature` is optional and asks the second question the menu already asks: the permission says
+ * whether this user is allowed in, the feature says whether the workspace's plan includes the
+ * module at all. A screen the menu hides for want of a feature has to be unreachable by URL too,
+ * or a bookmark lands on a rendered page whose first request then fails.
+ */
+const GUARDED_ROUTES = [
+  { path: '/users', permission: P.users.view, element: <UsersPage /> },
+  { path: '/roles', permission: P.roles.managePermissions, element: <RolesPage /> },
+  { path: '/apartments', permission: P.apartments.view, element: <ApartmentsPage /> },
+  { path: '/residents', permission: P.residents.view, element: <ResidentsPage /> },
+  { path: '/vehicles', permission: P.vehicles.view, element: <VehiclesPage /> },
+  { path: '/fees', permission: P.invoices.view, element: <FeesPage /> },
+  // The board is the coordination view, so it asks for ViewAll: a resident who only ever sees
+  // their own cases is sent to /cases/mine by the menu and has no business here.
+  { path: '/cases', permission: P.cases.viewAll, element: <CaseBoardPage /> },
+  { path: '/cases/new', permission: P.cases.create, element: <CreateCasePage /> },
+  { path: '/cases/mine', permission: P.cases.view, element: <MyCasesPage /> },
+  { path: '/settings/issue-groups', permission: P.issueGroups.view, element: <IssueGroupsPage /> },
+  {
+    path: '/reports',
+    permission: P.reports.view,
+    feature: F.modules.reports,
+    element: <ReportsPage />,
+  },
+  { path: '/buildings', permission: P.buildings.view, element: <BuildingsPage /> },
+  { path: '/tenants', permission: P.tenants.view, element: <TenantsPage /> },
+  // The catalogue, not the caller's own subscription: host-side, so it asks for ViewCatalogue.
+  { path: '/plans', permission: P.plans.viewCatalogue, element: <PlansPage /> },
+];
 
 export default function App() {
   return (
@@ -25,7 +66,9 @@ export default function App() {
       <AuthProvider>
         <BrowserRouter>
           <Routes>
+            {/* Public: neither visitor has an authenticated session yet. */}
             <Route path="/login" element={<LoginPage />} />
+            <Route path="/accept-invite" element={<AcceptInvitePage />} />
 
             <Route
               element={
@@ -37,86 +80,18 @@ export default function App() {
               <Route path="/" element={<DashboardPage />} />
               <Route path="/settings" element={<SettingsPage />} />
               <Route path="/change-password" element={<ChangePasswordPage />} />
-              <Route
-                path="/users"
-                element={
-                  <RequirePermission permission={P.users.view}>
-                    <UsersPage />
-                  </RequirePermission>
-                }
-              />
-              <Route
-                path="/roles"
-                element={
-                  <RequirePermission permission={P.roles.view}>
-                    <RolesPage />
-                  </RequirePermission>
-                }
-              />
-              <Route
-                path="/apartments"
-                element={
-                  <RequirePermission permission={P.apartments.view}>
-                    <ApartmentsPage />
-                  </RequirePermission>
-                }
-              />
-              <Route
-                path="/residents"
-                element={
-                  <RequirePermission permission={P.residents.view}>
-                    <ResidentsPage />
-                  </RequirePermission>
-                }
-              />
-              <Route
-                path="/vehicles"
-                element={
-                  <RequirePermission permission={P.vehicles.view}>
-                    <VehiclesPage />
-                  </RequirePermission>
-                }
-              />
-              <Route
-                path="/fees"
-                element={
-                  <RequirePermission permission={P.invoices.view}>
-                    <FeesPage />
-                  </RequirePermission>
-                }
-              />
-              <Route
-                path="/maintenance"
-                element={
-                  <RequirePermission permission={P.maintenance.view}>
-                    <MaintenancePage />
-                  </RequirePermission>
-                }
-              />
-              <Route
-                path="/reports"
-                element={
-                  <RequirePermission permission={P.reports.view}>
-                    <ReportsPage />
-                  </RequirePermission>
-                }
-              />
-              <Route
-                path="/buildings"
-                element={
-                  <RequirePermission permission={P.buildings.view}>
-                    <BuildingsPage />
-                  </RequirePermission>
-                }
-              />
-              <Route
-                path="/tenants"
-                element={
-                  <RequirePermission permission={P.tenants.view}>
-                    <TenantsPage />
-                  </RequirePermission>
-                }
-              />
+
+              {GUARDED_ROUTES.map(({ path, permission, feature, element }) => (
+                <Route
+                  key={path}
+                  path={path}
+                  element={
+                    <RequirePermission permission={permission} feature={feature}>
+                      {element}
+                    </RequirePermission>
+                  }
+                />
+              ))}
             </Route>
 
             <Route path="*" element={<Navigate to="/" replace />} />

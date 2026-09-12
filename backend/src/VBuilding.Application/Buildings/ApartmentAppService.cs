@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using VBuilding.Buildings.Dtos;
+using VBuilding.Features;
 using VBuilding.Permissions;
 using VBuilding.Pets;
 using VBuilding.Residents;
@@ -22,7 +23,10 @@ public class ApartmentAppService : VBuildingAppService
     private readonly IRepository<Resident, Guid> _residentRepository;
     private readonly IRepository<Vehicle, Guid> _vehicleRepository;
     private readonly IRepository<Pet, Guid> _petRepository;
+    private readonly IRepository<Volo.Abp.Identity.IdentityUser, Guid> _userRepository;
     private readonly ApartmentManager _apartmentManager;
+    private readonly ResidentScopeProvider _residentScope;
+    private readonly PlanLimitChecker _planLimits;
 
     public ApartmentAppService(
         IRepository<Apartment, Guid> apartmentRepository,
@@ -31,7 +35,10 @@ public class ApartmentAppService : VBuildingAppService
         IRepository<Resident, Guid> residentRepository,
         IRepository<Vehicle, Guid> vehicleRepository,
         IRepository<Pet, Guid> petRepository,
-        ApartmentManager apartmentManager)
+        IRepository<Volo.Abp.Identity.IdentityUser, Guid> userRepository,
+        ApartmentManager apartmentManager,
+        ResidentScopeProvider residentScope,
+        PlanLimitChecker planLimits)
     {
         _apartmentRepository = apartmentRepository;
         _buildingRepository = buildingRepository;
@@ -39,7 +46,10 @@ public class ApartmentAppService : VBuildingAppService
         _residentRepository = residentRepository;
         _vehicleRepository = vehicleRepository;
         _petRepository = petRepository;
+        _userRepository = userRepository;
         _apartmentManager = apartmentManager;
+        _residentScope = residentScope;
+        _planLimits = planLimits;
     }
 
     public async Task<PagedResultDto<ApartmentDto>> GetListAsync(GetApartmentListDto input)
@@ -58,7 +68,7 @@ public class ApartmentAppService : VBuildingAppService
     /// <summary>All apartments of a building in a lightweight shape, for dropdowns.</summary>
     public async Task<ListResultDto<ApartmentLookupDto>> GetLookupAsync(Guid buildingId)
     {
-        var apartments = await _apartmentRepository.GetQueryableAsync();
+        var apartments = await ScopeToCallerAsync(await _apartmentRepository.GetQueryableAsync());
         var floors = await _floorRepository.GetQueryableAsync();
 
         var query = from apartment in apartments.Where(a => a.BuildingId == buildingId)
@@ -85,6 +95,12 @@ public class ApartmentAppService : VBuildingAppService
         var detail = ObjectMapper.Map<ApartmentDto, ApartmentDetailDto>(summary);
 
         var residents = await _residentRepository.GetListAsync(r => r.ApartmentId == id);
+        // Resident logins are looked up in one go so the "app account" column is filled in.
+        var linkedUserIds = residents.Where(r => r.UserId.HasValue).Select(r => r.UserId!.Value).ToList();
+        var linkedUsers = linkedUserIds.Count == 0
+            ? new List<Volo.Abp.Identity.IdentityUser>()
+            : await _userRepository.GetListAsync(u => linkedUserIds.Contains(u.Id));
+
         detail.Residents = residents
             .OrderByDescending(r => r.IsPrimaryContact).ThenBy(r => r.FullName)
             .Select(r =>
@@ -93,6 +109,7 @@ public class ApartmentAppService : VBuildingAppService
                 dto.ApartmentCode = summary.Code;
                 dto.BuildingId = summary.BuildingId;
                 dto.BuildingName = summary.BuildingName;
+                dto.UserName = linkedUsers.FirstOrDefault(u => u.Id == r.UserId)?.UserName;
                 return dto;
             })
             .ToList();
@@ -115,8 +132,14 @@ public class ApartmentAppService : VBuildingAppService
     }
 
     [Authorize(VBuildingPermissions.Apartments.Create)]
-    public async Task<ApartmentDto> CreateAsync(CreateUpdateApartmentDto input)
+    public async Task<ApartmentDetailDto> CreateAsync(CreateUpdateApartmentDto input)
     {
+        // The ceiling is on the workspace, not on one building: a plan sells a portfolio size,
+        // so the count deliberately ignores which building the apartment is going into.
+        await _planLimits.CheckLimitAsync(VBuildingFeatures.Limits.MaxApartments,
+            await _apartmentRepository.GetCountAsync(), L["Resource:Apartments"].Value,
+            VBuildingFeatures.FreeTier.MaxApartments);
+
         var floor = await _floorRepository.GetAsync(input.FloorId);
         var apartment = await _apartmentManager.CreateApartmentAsync(
             floor, input.Code, input.Area, input.BedroomCount, input.Status);
@@ -126,7 +149,7 @@ public class ApartmentAppService : VBuildingAppService
     }
 
     [Authorize(VBuildingPermissions.Apartments.Edit)]
-    public async Task<ApartmentDto> UpdateAsync(Guid id, CreateUpdateApartmentDto input)
+    public async Task<ApartmentDetailDto> UpdateAsync(Guid id, CreateUpdateApartmentDto input)
     {
         var apartment = await _apartmentRepository.GetAsync(id);
         var floor = await _floorRepository.GetAsync(input.FloorId);
@@ -161,6 +184,27 @@ public class ApartmentAppService : VBuildingAppService
 
     // ---------------- helpers ----------------
 
+    /// <summary>
+    /// A resident may only see the apartment they live in; staff see the whole tenant, so the
+    /// contact details of neighbours stay private.
+    ///
+    /// Ticket handling counts as staff even without apartment-editing rights: a technician has to
+    /// pick an apartment when raising or assigning a maintenance request, and the security and
+    /// technician roles hold no apartment write permission and have no resident record of their own.
+    /// </summary>
+    private async Task<IQueryable<Apartment>> ScopeToCallerAsync(IQueryable<Apartment> apartments)
+    {
+        var isStaff = await _residentScope.IsStaffAsync(
+            VBuildingPermissions.Apartments.Edit,
+            VBuildingPermissions.Cases.Process,
+            VBuildingPermissions.Cases.Assign);
+
+        if (isStaff) return apartments;
+
+        var callerApartmentIds = await _residentScope.GetCallerApartmentIdsAsync();
+        return apartments.Where(a => callerApartmentIds.Contains(a.Id));
+    }
+
     /// <summary>Query that already joins building/floor names and primary-contact info to avoid N+1.</summary>
     private async Task<IQueryable<ApartmentDto>> BuildListQueryAsync(GetApartmentListDto input)
     {
@@ -183,6 +227,8 @@ public class ApartmentAppService : VBuildingAppService
                                    (r.FullName.Contains(filter) ||
                                     (r.Phone != null && r.Phone.Contains(filter)))));
         }
+
+        apartments = await ScopeToCallerAsync(apartments);
 
         return from apartment in apartments
                join building in buildings on apartment.BuildingId equals building.Id

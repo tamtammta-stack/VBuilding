@@ -1,9 +1,12 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
-import api, { clearAuth, loadAuth, saveAuth } from '../api/client';
+import { authApi, clearAuth, loadAuth, saveAuth } from '../api';
+import { TOGGLE_ON, toLimit } from '../api/features';
+import { useThemeSettings } from '../theme/ThemeSettingsContext';
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
+  const { resetToDefaults } = useThemeSettings();
   const [auth, setAuth] = useState(() => loadAuth());
   const [loading, setLoading] = useState(true);
 
@@ -16,9 +19,9 @@ export function AuthProvider({ children }) {
         return;
       }
       try {
-        const { data } = await api.get('/api/auth/me');
+        const profile = await authApi.me();
         if (!mounted) return;
-        const next = { ...auth, user: data };
+        const next = { ...auth, user: profile };
         saveAuth(next);
         setAuth(next);
       } catch {
@@ -38,21 +41,17 @@ export function AuthProvider({ children }) {
   }, []);
 
   async function login({ userName, password, tenantName }) {
-    const { data } = await api.post('/api/auth/login', {
-      userName,
-      password,
-      tenantName: tenantName || null,
-    });
-    saveAuth(data);
-    setAuth(data);
-    return data;
+    const session = await authApi.login({ userName, password, tenantName });
+    saveAuth(session);
+    setAuth(session);
+    return session;
   }
 
   // Tokens are stateless JWTs, so signing out only needs to clear the client state.
-  // The cached theme goes too, otherwise the next user on this browser inherits it.
+  // The theme is reset too, otherwise the next user on this browser inherits it.
   function logout() {
     clearAuth();
-    localStorage.removeItem('vbuilding.theme');
+    resetToDefaults();
     setAuth(null);
   }
 
@@ -60,18 +59,27 @@ export function AuthProvider({ children }) {
     const user = auth?.user ?? null;
     const permissions = user?.grantedPermissions ?? [];
     const roles = user?.roles ?? [];
+    const features = user?.features ?? {};
+
+    // A profile that carries no feature dictionary at all predates the plan module, and hiding
+    // every optional module from it would break screens that used to work. An empty plan is a
+    // different thing from an unknown one, so only the unknown one falls back to "everything on".
+    const featuresUnknown = Object.keys(features).length === 0;
 
     return {
       auth,
       user,
       roles,
       permissions,
+      features,
       loading,
       login,
       logout,
       isAdmin: roles.includes('admin'),
       can: (permission) => !permission || permissions.includes(permission),
       hasRole: (role) => roles.includes(role),
+      hasFeature: (name) => featuresUnknown || features[name] === TOGGLE_ON,
+      featureValue: (name, fallback) => toLimit(features[name] ?? fallback),
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [auth, loading]);

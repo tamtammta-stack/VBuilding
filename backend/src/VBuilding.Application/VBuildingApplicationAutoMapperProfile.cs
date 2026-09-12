@@ -2,8 +2,7 @@ using AutoMapper;
 using VBuilding.Billing;
 using VBuilding.Billing.Dtos;
 using VBuilding.Buildings;
-using VBuilding.Maintenance;
-using VBuilding.Maintenance.Dtos;
+using VBuilding.Cases.Dtos;
 using VBuilding.Buildings.Dtos;
 using VBuilding.Pets;
 using VBuilding.Residents;
@@ -54,7 +53,16 @@ public class VBuildingApplicationAutoMapperProfile : Profile
             .ForMember(d => d.Items, o => o.Ignore())
             .ForMember(d => d.Payments, o => o.Ignore());
 
-        CreateMap<MaintenanceRequestDto, MaintenanceRequestDetailDto>()
-            .ForMember(d => d.Comments, o => o.Ignore());
+        // Same idea for cases: the projection produces the flat row, the detail type adds the
+        // scalars and the four child collections that the app service fills in afterwards.
+        CreateMap<CaseListDto, CaseDetailDto>()
+            .ForMember(d => d.Cause, o => o.Ignore())
+            .ForMember(d => d.HandlingMethod, o => o.Ignore())
+            .ForMember(d => d.FinalResult, o => o.Ignore())
+            .ForMember(d => d.EmergencyNote, o => o.Ignore())
+            .ForMember(d => d.Notes, o => o.Ignore())
+            .ForMember(d => d.Attachments, o => o.Ignore())
+            .ForMember(d => d.EtaChanges, o => o.Ignore())
+            .ForMember(d => d.Timeline, o => o.Ignore());
     }
 }

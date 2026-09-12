@@ -1,0 +1,123 @@
+import {
+  Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  Divider,
+  Paper,
+  Stack,
+  Typography,
+} from '@mui/material';
+import { useTranslation } from 'react-i18next';
+import StatusChip from '../../components/StatusChip';
+import { formatDateTime, formatTime } from '../../utils/format';
+import CaseFact from './CaseFact';
+import CaseNoteBox from './CaseNoteBox';
+import { statusColor } from './caseRules';
+import CaseTimeline from './CaseTimeline';
+
+/**
+ * Where the case stands, in the four terms the reporter asked about. A fact with nothing behind
+ * it is dropped, which is how the completion time stays hidden until the case actually finishes.
+ */
+function trackingFacts(subject, t, at) {
+  // Rejected cases never reach Resolved, so the completion time has to fall back to the closing
+  // stamp rather than reading as "still running".
+  const completedAt = subject?.resolvedAt ?? subject?.closedAt;
+
+  return [
+    { key: 'location', label: t('cases.location'), value: subject?.locationText },
+    {
+      key: 'eta',
+      label: t('cases.eta'),
+      value: subject?.eta ? at(subject.eta) : t('cases.etaUnknown'),
+    },
+    { key: 'nextUpdate', label: t('cases.nextUpdate'), value: at(subject?.nextUpdateAt) },
+    {
+      key: 'completedAt',
+      label: t('cases.completedAt'),
+      value: completedAt ? at(completedAt) : null,
+    },
+  ].filter((fact) => Boolean(fact.value));
+}
+
+/**
+ * Mockup 17.2 — what the reporter sees about their own case: where it stands, when management
+ * acknowledged it, when the next word is due, and the public conversation.
+ *
+ * Only public timeline entries are rendered. The server already strips the internal ones for a
+ * caller without Cases.InternalNote, but this dialog is the resident view whoever opens it, so a
+ * staff member reading their own case here still sees exactly what the resident sees.
+ */
+export default function CaseTrackingDialog({ subject, open, onClose, onAddNote }) {
+  const { t, i18n } = useTranslation();
+  const at = (value) => formatDateTime(value, i18n.language);
+
+  const publicEntries = (subject?.timeline ?? []).filter((entry) => entry.isPublic);
+
+  const receivedLabel = subject?.respondedAt
+    ? t('cases.receivedAt', { time: formatTime(subject.respondedAt, i18n.language) })
+    : t('cases.notReceivedYet');
+
+  return (
+    <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">
+      <DialogTitle>{t('cases.trackingTitle', { code: subject?.code })}</DialogTitle>
+
+      <DialogContent dividers>
+        <Stack direction="row" spacing={1} sx={{ mb: 2 }} flexWrap="wrap" useFlexGap>
+          <StatusChip
+            label={t(`enums.caseStatus.${subject?.status ?? 0}`)}
+            color={statusColor(subject?.status)}
+          />
+          <StatusChip label={t(`enums.caseType.${subject?.caseType ?? 0}`)} />
+          {subject?.isEmergency && <StatusChip color="error" label={t('cases.emergency')} />}
+        </Stack>
+
+        {/* The conclusion is the answer the reporter has been waiting for, so it is given a frame
+            of its own directly under the status instead of being read out of the timeline. */}
+        {subject?.finalResult && (
+          <Paper variant="outlined" sx={{ p: 2, mb: 2, borderColor: 'primary.main' }}>
+            <Typography variant="subtitle2" color="primary.main" gutterBottom>
+              {t('cases.finalResult')}
+            </Typography>
+            <Typography variant="body2">{subject.finalResult}</Typography>
+          </Paper>
+        )}
+
+        <Typography variant="body2" sx={{ mb: 2 }}>
+          {subject?.content}
+        </Typography>
+
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+          {receivedLabel}
+        </Typography>
+
+        <Stack direction="row" spacing={3} flexWrap="wrap" useFlexGap sx={{ mb: 2 }}>
+          {trackingFacts(subject, t, at).map((fact) => (
+            <CaseFact key={fact.key} label={fact.label} value={fact.value} />
+          ))}
+        </Stack>
+
+        <Divider sx={{ my: 2 }} />
+
+        <Typography variant="subtitle2" gutterBottom>
+          {t('cases.publicUpdates')}
+        </Typography>
+
+        <CaseTimeline entries={publicEntries} />
+
+        {onAddNote && (
+          <>
+            <Divider sx={{ my: 2 }} />
+            <CaseNoteBox label={t('cases.yourNote')} onSend={onAddNote} />
+          </>
+        )}
+      </DialogContent>
+
+      <DialogActions>
+        <Button onClick={onClose}>{t('common.close')}</Button>
+      </DialogActions>
+    </Dialog>
+  );
+}

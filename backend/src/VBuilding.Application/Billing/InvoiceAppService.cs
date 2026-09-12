@@ -20,6 +20,7 @@ public class InvoiceAppService : VBuildingAppService
     private readonly IRepository<Apartment, Guid> _apartmentRepository;
     private readonly IRepository<Resident, Guid> _residentRepository;
     private readonly InvoiceManager _invoiceManager;
+    private readonly ResidentScopeProvider _residentScope;
 
     public InvoiceAppService(
         IRepository<Invoice, Guid> invoiceRepository,
@@ -28,7 +29,8 @@ public class InvoiceAppService : VBuildingAppService
         IRepository<Building, Guid> buildingRepository,
         IRepository<Apartment, Guid> apartmentRepository,
         IRepository<Resident, Guid> residentRepository,
-        InvoiceManager invoiceManager)
+        InvoiceManager invoiceManager,
+        ResidentScopeProvider residentScope)
     {
         _invoiceRepository = invoiceRepository;
         _invoiceItemRepository = invoiceItemRepository;
@@ -37,6 +39,7 @@ public class InvoiceAppService : VBuildingAppService
         _apartmentRepository = apartmentRepository;
         _residentRepository = residentRepository;
         _invoiceManager = invoiceManager;
+        _residentScope = residentScope;
     }
 
     public async Task<PagedResultDto<InvoiceDto>> GetListAsync(GetInvoiceListDto input)
@@ -58,7 +61,11 @@ public class InvoiceAppService : VBuildingAppService
     public async Task<InvoiceSummaryDto> GetSummaryAsync(GetInvoiceListDto input)
     {
         var query = await BuildQueryAsync(input);
-        var rows = await AsyncExecuter.ToListAsync(query);
+
+        // Cancelled invoices are not money owed, so they must not distort the totals.
+        var rows = (await AsyncExecuter.ToListAsync(query))
+            .Where(x => x.Status != InvoiceStatus.Cancelled)
+            .ToList();
 
         return new InvoiceSummaryDto
         {
@@ -111,7 +118,7 @@ public class InvoiceAppService : VBuildingAppService
         var building = await _buildingRepository.GetAsync(input.BuildingId);
 
         var issueDate = input.IssueDate ?? new DateTime(input.PeriodYear, input.PeriodMonth, 1);
-        var dueDate = input.DueDate ?? issueDate.AddDays(15);
+        var dueDate = input.DueDate ?? issueDate.AddDays(VBuildingConsts.Billing.DefaultDueDays);
 
         var apartmentCount = await _apartmentRepository.CountAsync(a => a.BuildingId == building.Id);
 
@@ -143,6 +150,11 @@ public class InvoiceAppService : VBuildingAppService
     {
         var invoice = await _invoiceRepository.GetAsync(id);
         var payment = await _paymentRepository.GetAsync(paymentId);
+
+        // Guard against reverting a payment that belongs to a different invoice,
+        // which would corrupt the paid amount of both.
+        if (payment.InvoiceId != invoice.Id)
+            throw new EntityNotFoundException(typeof(Payment), paymentId);
 
         await _invoiceManager.RemovePaymentAsync(invoice, payment);
         return await GetAsync(id);
@@ -178,7 +190,6 @@ public class InvoiceAppService : VBuildingAppService
         if (input.ApartmentId is { } apartmentId) invoices = invoices.Where(i => i.ApartmentId == apartmentId);
         if (input.PeriodYear is { } year) invoices = invoices.Where(i => i.PeriodYear == year);
         if (input.PeriodMonth is { } month) invoices = invoices.Where(i => i.PeriodMonth == month);
-        if (input.Status is { } status) invoices = invoices.Where(i => i.Status == status);
 
         if (!input.Filter.IsNullOrWhiteSpace())
         {
@@ -188,29 +199,51 @@ public class InvoiceAppService : VBuildingAppService
                 apartments.Any(a => a.Id == i.ApartmentId && a.Code.Contains(filter)));
         }
 
-        return from invoice in invoices
-               join building in buildings on invoice.BuildingId equals building.Id
-               join apartment in apartments on invoice.ApartmentId equals apartment.Id
-               select new InvoiceDto
-               {
-                   Id = invoice.Id,
-                   Code = invoice.Code,
-                   BuildingId = building.Id,
-                   BuildingName = building.Name,
-                   ApartmentId = apartment.Id,
-                   ApartmentCode = apartment.Code,
-                   ResidentName = residents
-                       .Where(r => r.ApartmentId == apartment.Id && r.IsPrimaryContact)
-                       .Select(r => r.FullName).FirstOrDefault(),
-                   PeriodYear = invoice.PeriodYear,
-                   PeriodMonth = invoice.PeriodMonth,
-                   IssueDate = invoice.IssueDate,
-                   DueDate = invoice.DueDate,
-                   TotalAmount = invoice.TotalAmount,
-                   PaidAmount = invoice.PaidAmount,
-                   Outstanding = invoice.TotalAmount - invoice.PaidAmount,
-                   Status = invoice.Status,
-                   Note = invoice.Note
-               };
+        // A resident may only see the invoices of the apartment they live in.
+        // Anyone allowed to edit or collect is staff and sees the whole tenant.
+        if (!await _residentScope.IsStaffAsync(
+                VBuildingPermissions.Invoices.Edit, VBuildingPermissions.Invoices.Collect))
+        {
+            var callerApartmentIds = await _residentScope.GetCallerApartmentIdsAsync();
+            invoices = invoices.Where(i => callerApartmentIds.Contains(i.ApartmentId));
+        }
+
+        // Overdue is a function of the due date, so it is derived on read instead of
+        // relying on a background job having run.
+        var today = DateTime.UtcNow.Date;
+
+        var query = from invoice in invoices
+                    join building in buildings on invoice.BuildingId equals building.Id
+                    join apartment in apartments on invoice.ApartmentId equals apartment.Id
+                    select new InvoiceDto
+                    {
+                        Id = invoice.Id,
+                        Code = invoice.Code,
+                        BuildingId = building.Id,
+                        BuildingName = building.Name,
+                        ApartmentId = apartment.Id,
+                        ApartmentCode = apartment.Code,
+                        ResidentName = residents
+                            .Where(r => r.ApartmentId == apartment.Id && r.IsPrimaryContact)
+                            .Select(r => r.FullName).FirstOrDefault(),
+                        PeriodYear = invoice.PeriodYear,
+                        PeriodMonth = invoice.PeriodMonth,
+                        IssueDate = invoice.IssueDate,
+                        DueDate = invoice.DueDate,
+                        TotalAmount = invoice.TotalAmount,
+                        PaidAmount = invoice.PaidAmount,
+                        Outstanding = invoice.TotalAmount - invoice.PaidAmount,
+                        Status =
+                            (invoice.Status == InvoiceStatus.Issued ||
+                             invoice.Status == InvoiceStatus.PartiallyPaid) && invoice.DueDate < today
+                                ? InvoiceStatus.Overdue
+                                : invoice.Status,
+                        Note = invoice.Note
+                    };
+
+        // The status filter runs on the projection so it matches the derived value.
+        if (input.Status is { } status) query = query.Where(x => x.Status == status);
+
+        return query;
     }
 }

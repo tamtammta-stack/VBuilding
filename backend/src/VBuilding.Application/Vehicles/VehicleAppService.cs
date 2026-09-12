@@ -118,8 +118,10 @@ public class VehicleAppService : VBuildingAppService
             var filter = input.Filter!.Trim();
             var plate = Vehicle.NormalizePlateNumber(filter);
 
+            // A term made only of separators normalises to an empty string, which would
+            // match every plate, so the plate condition is dropped in that case.
             vehicles = vehicles.Where(v =>
-                v.PlateNumber.Contains(plate) ||
+                (plate != string.Empty && v.PlateNumber.Contains(plate)) ||
                 (v.CardNumber != null && v.CardNumber.Contains(filter)) ||
                 apartments.Any(a => a.Id == v.ApartmentId && a.Code.Contains(filter)));
         }

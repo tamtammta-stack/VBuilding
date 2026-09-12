@@ -27,6 +27,18 @@ public static class VBuildingSettings
         public const string FontSize = Prefix + "FontSize";
     }
 
+    public static class Invitations
+    {
+        /// <summary>
+        /// Base address of the admin web app. Invitation links are built from it, so it has to be
+        /// the URL the recipient can actually open — not the API address.
+        /// </summary>
+        public const string ClientUrl = "VBuilding.Invitations.ClientUrl";
+
+        /// <summary>How many days an invitation link stays valid.</summary>
+        public const string ValidDays = "VBuilding.Invitations.ValidDays";
+    }
+
     public static class Defaults
     {
         public const string ThemeMode = "system";
@@ -34,5 +46,8 @@ public static class VBuildingSettings
         public const string Density = "comfortable";
         public const string BorderRadius = "14";
         public const string FontSize = "14";
+
+        public const string ClientUrl = "http://localhost:5173";
+        public const string InvitationValidDays = "7";
     }
 }

@@ -30,12 +30,12 @@ public class ImportController : AbpControllerBase
     }
 
     [HttpGet("apartments/template")]
-    public IActionResult GetApartmentTemplate() =>
-        File(_importAppService.BuildApartmentTemplate(), ExcelContentType, "mau-can-ho.xlsx");
+    public async Task<IActionResult> GetApartmentTemplateAsync() =>
+        File(await _importAppService.BuildApartmentTemplateAsync(), ExcelContentType, "mau-can-ho.xlsx");
 
     [HttpGet("residents/template")]
-    public IActionResult GetResidentTemplate() =>
-        File(_importAppService.BuildResidentTemplate(), ExcelContentType, "mau-cu-dan.xlsx");
+    public async Task<IActionResult> GetResidentTemplateAsync() =>
+        File(await _importAppService.BuildResidentTemplateAsync(), ExcelContentType, "mau-cu-dan.xlsx");
 
     [HttpPost("apartments")]
     [RequestSizeLimit(MaxFileSize)]

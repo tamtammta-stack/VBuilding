@@ -1,8 +1,8 @@
-using ClosedXML.Excel;
 using Microsoft.AspNetCore.Authorization;
 using VBuilding.Billing;
 using VBuilding.Buildings;
-using VBuilding.Maintenance;
+using VBuilding.Cases;
+using VBuilding.Features;
 using VBuilding.Permissions;
 using VBuilding.Reports.Dtos;
 using Volo.Abp;
@@ -12,33 +12,45 @@ namespace VBuilding.Reports;
 
 /// <summary>
 /// Read-only aggregations for the reports screen: revenue by month, revenue structure,
-/// per-building collection rates and maintenance SLA figures.
+/// per-building collection rates and the case-handling SLA figures.
 /// </summary>
 [Authorize(VBuildingPermissions.Reports.Default)]
 public class ReportAppService : VBuildingAppService
 {
+    /// <summary>The reports screen shows a leaderboard, not every building of the tenant.</summary>
+    private const int TopBuildingCount = 10;
+
     private readonly IRepository<Invoice, Guid> _invoiceRepository;
     private readonly IRepository<InvoiceItem, Guid> _invoiceItemRepository;
     private readonly IRepository<FeeType, Guid> _feeTypeRepository;
     private readonly IRepository<Building, Guid> _buildingRepository;
-    private readonly IRepository<MaintenanceRequest, Guid> _requestRepository;
+    private readonly IRepository<Case, Guid> _caseRepository;
+    private readonly ReportWorkbookBuilder _workbookBuilder;
+    private readonly PlanLimitChecker _planLimits;
 
     public ReportAppService(
         IRepository<Invoice, Guid> invoiceRepository,
         IRepository<InvoiceItem, Guid> invoiceItemRepository,
         IRepository<FeeType, Guid> feeTypeRepository,
         IRepository<Building, Guid> buildingRepository,
-        IRepository<MaintenanceRequest, Guid> requestRepository)
+        IRepository<Case, Guid> caseRepository,
+        ReportWorkbookBuilder workbookBuilder,
+        PlanLimitChecker planLimits)
     {
         _invoiceRepository = invoiceRepository;
         _invoiceItemRepository = invoiceItemRepository;
         _feeTypeRepository = feeTypeRepository;
         _buildingRepository = buildingRepository;
-        _requestRepository = requestRepository;
+        _caseRepository = caseRepository;
+        _workbookBuilder = workbookBuilder;
+        _planLimits = planLimits;
     }
 
     public async Task<ReportOverviewDto> GetOverviewAsync(ReportFilterDto input)
     {
+        await _planLimits.CheckEnabledAsync(
+            VBuildingFeatures.Modules.Reports, L["Module:Reports"].Value);
+
         var targetYear = input.Year ?? DateTime.UtcNow.Year;
         var buildingId = input.BuildingId;
 
@@ -55,7 +67,7 @@ public class ReportAppService : VBuildingAppService
             MonthlyRevenue = BuildMonthlyRevenue(invoices, targetYear),
             RevenueByFeeType = await BuildRevenueByFeeTypeAsync(invoices),
             TopBuildings = await BuildTopBuildingsAsync(invoices),
-            Maintenance = await BuildMaintenanceReportAsync(targetYear, buildingId)
+            Cases = await BuildCaseReportAsync(targetYear, buildingId)
         };
 
         overview.OutstandingRevenue = overview.TotalRevenue - overview.CollectedRevenue;
@@ -74,81 +86,15 @@ public class ReportAppService : VBuildingAppService
     [Authorize(VBuildingPermissions.Reports.Export)]
     public async Task<byte[]> BuildExcelAsync(ReportFilterDto input)
     {
-        var overview = await GetOverviewAsync(input);
+        // Export is a tier of its own: a plan may show the figures on screen and still stop the
+        // workbook leaving the building. GetOverviewAsync below checks that reports are on at all.
+        await _planLimits.CheckEnabledAsync(
+            VBuildingFeatures.Modules.ReportExport, L["Module:ReportExport"].Value);
 
-        using var workbook = new XLWorkbook();
-
-        var summary = workbook.Worksheets.Add(L["Report:Summary"]);
-        summary.Cell(1, 1).Value = L["Report:Year"].Value;
-        summary.Cell(1, 2).Value = overview.Year;
-        summary.Cell(2, 1).Value = L["Report:TotalRevenue"].Value;
-        summary.Cell(2, 2).Value = overview.TotalRevenue;
-        summary.Cell(3, 1).Value = L["Report:Collected"].Value;
-        summary.Cell(3, 2).Value = overview.CollectedRevenue;
-        summary.Cell(4, 1).Value = L["Report:Outstanding"].Value;
-        summary.Cell(4, 2).Value = overview.OutstandingRevenue;
-        summary.Cell(5, 1).Value = L["Report:CollectionRate"].Value;
-        summary.Cell(5, 2).Value = overview.CollectionRate / 100;
-        summary.Cell(5, 2).Style.NumberFormat.Format = "0.00%";
-        summary.Range(1, 1, 5, 1).Style.Font.Bold = true;
-        summary.Columns().AdjustToContents();
-
-        var monthly = workbook.Worksheets.Add(L["Report:MonthlyRevenue"]);
-        WriteHeader(monthly, new[]
-        {
-            L["Report:Month"].Value, L["Report:TotalRevenue"].Value,
-            L["Report:Collected"].Value, L["Report:Outstanding"].Value
-        });
-
-        var row = 2;
-        foreach (var month in overview.MonthlyRevenue)
-        {
-            monthly.Cell(row, 1).Value = $"{month.Month:00}/{month.Year}";
-            monthly.Cell(row, 2).Value = month.TotalAmount;
-            monthly.Cell(row, 3).Value = month.CollectedAmount;
-            monthly.Cell(row, 4).Value = month.OutstandingAmount;
-            row++;
-        }
-        monthly.Columns().AdjustToContents();
-
-        var byBuilding = workbook.Worksheets.Add(L["Report:ByBuilding"]);
-        WriteHeader(byBuilding, new[]
-        {
-            L["Report:Building"].Value, L["Report:TotalRevenue"].Value,
-            L["Report:Collected"].Value, L["Report:Outstanding"].Value, L["Report:CollectionRate"].Value
-        });
-
-        row = 2;
-        foreach (var building in overview.TopBuildings)
-        {
-            byBuilding.Cell(row, 1).Value = building.BuildingName;
-            byBuilding.Cell(row, 2).Value = building.TotalAmount;
-            byBuilding.Cell(row, 3).Value = building.CollectedAmount;
-            byBuilding.Cell(row, 4).Value = building.OutstandingAmount;
-            byBuilding.Cell(row, 5).Value = building.CollectionRate / 100;
-            byBuilding.Cell(row, 5).Style.NumberFormat.Format = "0.00%";
-            row++;
-        }
-        byBuilding.Columns().AdjustToContents();
-
-        using var stream = new MemoryStream();
-        workbook.SaveAs(stream);
-        return stream.ToArray();
+        return _workbookBuilder.Build(await GetOverviewAsync(input));
     }
 
     // ---------------- helpers ----------------
-
-    private static void WriteHeader(IXLWorksheet sheet, string[] headers)
-    {
-        for (var i = 0; i < headers.Length; i++)
-        {
-            var cell = sheet.Cell(1, i + 1);
-            cell.Value = headers[i];
-            cell.Style.Font.Bold = true;
-            cell.Style.Fill.BackgroundColor = XLColor.LightGray;
-        }
-        sheet.SheetView.FreezeRows(1);
-    }
 
     private static List<MonthlyRevenueDto> BuildMonthlyRevenue(List<Invoice> invoices, int year) =>
         Enumerable.Range(1, 12).Select(month =>
@@ -214,33 +160,40 @@ public class ReportAppService : VBuildingAppService
                 };
             })
             .OrderByDescending(x => x.TotalAmount)
-            .Take(10)
+            .Take(TopBuildingCount)
             .ToList();
     }
 
-    private async Task<MaintenanceReportDto> BuildMaintenanceReportAsync(int year, Guid? buildingId)
+    /// <summary>
+    /// Case figures for the year. The rows are materialised first because IsSlaBreached is
+    /// computed from the current time and cannot be evaluated by the database.
+    ///
+    /// Compliance is measured against the response commitment rather than against completion:
+    /// the promise the specification makes to a resident is when they will be answered, not when
+    /// the lift will be fixed.
+    /// </summary>
+    private async Task<CaseReportDto> BuildCaseReportAsync(int year, Guid? buildingId)
     {
-        var requests = (await _requestRepository.GetListAsync(r => r.CreationTime.Year == year))
-            .Where(r => buildingId == null || r.BuildingId == buildingId)
+        var cases = (await _caseRepository.GetListAsync(c => c.ReportedAt.Year == year))
+            .Where(c => buildingId == null || c.BuildingId == buildingId)
             .ToList();
 
-        var completed = requests
-            .Where(r => r.Status is MaintenanceStatus.Completed or MaintenanceStatus.Closed && r.CompletedAt != null)
-            .ToList();
+        var resolved = cases.Where(c => c.ResolvedAt != null).ToList();
+        var answered = cases.Where(c => c.RespondedAt != null).ToList();
+        var onTime = answered.Count(c => c.RespondedAt <= c.SlaDueAt);
 
-        var onTime = completed.Count(r => r.CompletedAt <= r.DueDate);
-
-        return new MaintenanceReportDto
+        return new CaseReportDto
         {
-            TotalCount = requests.Count,
-            CompletedCount = completed.Count,
-            OverdueCount = requests.Count(r => r.IsOverdue),
-            SlaComplianceRate = completed.Count == 0
+            TotalCount = cases.Count,
+            // Rejected cases are finished but were never handled, so they stay out of this figure.
+            CompletedCount = cases.Count(c => c.Status is CaseStatus.Resolved or CaseStatus.Closed),
+            OverdueCount = cases.Count(c => c.IsSlaBreached),
+            SlaComplianceRate = answered.Count == 0
                 ? 0
-                : Math.Round((decimal)onTime / completed.Count * 100, 2),
-            AverageResolutionHours = completed.Count == 0
+                : Math.Round((decimal)onTime / answered.Count * 100, 2),
+            AverageResolutionHours = resolved.Count == 0
                 ? 0
-                : Math.Round(completed.Average(r => (r.CompletedAt!.Value - r.CreationTime).TotalHours), 1)
+                : Math.Round(resolved.Average(c => (c.ResolvedAt!.Value - c.ReportedAt).TotalHours), 1)
         };
     }
 }

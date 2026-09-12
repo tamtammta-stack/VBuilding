@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using VBuilding.Buildings.Dtos;
+using VBuilding.Features;
 using VBuilding.Permissions;
 using Volo.Abp;
 using Volo.Abp.Application.Dtos;
@@ -13,15 +14,18 @@ public class BuildingAppService : VBuildingAppService
     private readonly IRepository<Building, Guid> _buildingRepository;
     private readonly IRepository<Apartment, Guid> _apartmentRepository;
     private readonly IRepository<Floor, Guid> _floorRepository;
+    private readonly PlanLimitChecker _planLimits;
 
     public BuildingAppService(
         IRepository<Building, Guid> buildingRepository,
         IRepository<Apartment, Guid> apartmentRepository,
-        IRepository<Floor, Guid> floorRepository)
+        IRepository<Floor, Guid> floorRepository,
+        PlanLimitChecker planLimits)
     {
         _buildingRepository = buildingRepository;
         _apartmentRepository = apartmentRepository;
         _floorRepository = floorRepository;
+        _planLimits = planLimits;
     }
 
     public async Task<ListResultDto<BuildingDto>> GetListAsync()
@@ -53,6 +57,15 @@ public class BuildingAppService : VBuildingAppService
     [Authorize(VBuildingPermissions.Buildings.Create)]
     public async Task<BuildingDto> CreateAsync(CreateUpdateBuildingDto input)
     {
+        // Counted before the insert, so the plan allows exactly as many buildings as it says.
+        await _planLimits.CheckLimitAsync(VBuildingFeatures.Limits.MaxBuildings,
+            await _buildingRepository.GetCountAsync(), L["Resource:Buildings"].Value,
+            VBuildingFeatures.FreeTier.MaxBuildings);
+
+        // Checked here so a duplicate code returns a readable message instead of a
+        // unique-index violation from SQL Server.
+        await CheckCodeAsync(input.Code);
+
         var building = new Building(GuidGenerator.Create(), CurrentTenant.Id,
             input.Code, input.Name, input.Address, input.NumberOfFloors)
         {
@@ -67,6 +80,7 @@ public class BuildingAppService : VBuildingAppService
     public async Task<BuildingDto> UpdateAsync(Guid id, CreateUpdateBuildingDto input)
     {
         var building = await _buildingRepository.GetAsync(id);
+        await CheckCodeAsync(input.Code, id);
 
         building.SetCode(input.Code).SetName(input.Name);
         building.Address = input.Address;
@@ -84,5 +98,18 @@ public class BuildingAppService : VBuildingAppService
             throw new BusinessException(VBuildingDomainErrorCodes.BuildingHasFloors);
 
         await _buildingRepository.DeleteAsync(id);
+    }
+
+    /// <summary>Building codes are unique within a tenant.</summary>
+    private async Task CheckCodeAsync(string code, Guid? excludedId = null)
+    {
+        var normalized = code.Trim().ToUpperInvariant();
+
+        var exists = await _buildingRepository.AnyAsync(b =>
+            b.Code == normalized && (excludedId == null || b.Id != excludedId));
+
+        if (exists)
+            throw new BusinessException(VBuildingDomainErrorCodes.BuildingCodeAlreadyExists)
+                .WithData("0", normalized);
     }
 }

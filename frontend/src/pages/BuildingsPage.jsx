@@ -1,70 +1,42 @@
-import {
-  Alert,
-  Paper,
-  Stack,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  Typography,
-} from '@mui/material';
-import { useEffect, useState } from 'react';
+import { Paper, Stack } from '@mui/material';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import api, { errorMessage } from '../api/client';
+import { buildingsApi } from '../api';
+import DataTable from '../components/DataTable';
+import NoticeBar from '../components/NoticeBar';
+import PageHeader from '../components/PageHeader';
+import { useLookup, useNotice } from '../hooks';
 
+/** Read-only list of the buildings the signed-in user manages. */
 export default function BuildingsPage() {
   const { t } = useTranslation();
-  const [buildings, setBuildings] = useState([]);
-  const [error, setError] = useState('');
+  const notice = useNotice();
+  const { showError } = notice;
 
+  const { options: buildings, loading, error } = useLookup(buildingsApi.options, []);
+
+  // `useLookup` keeps the failure instead of swallowing it, so an empty table can say why.
   useEffect(() => {
-    api
-      .get('/api/app/building')
-      .then(({ data }) => setBuildings(data.items ?? []))
-      .catch((e) => setError(errorMessage(e)));
-  }, []);
+    if (error) showError(error);
+  }, [error, showError]);
+
+  const columns = [
+    { key: 'code', label: t('buildings.code') },
+    { key: 'name', label: t('buildings.name') },
+    { key: 'address', label: t('buildings.address') },
+    { key: 'numberOfFloors', label: t('buildings.floorCount'), align: 'right' },
+    { key: 'apartmentCount', label: t('buildings.apartmentCount'), align: 'right' },
+  ];
 
   return (
     <Stack spacing={2}>
-      <Typography variant="h5" fontWeight={700}>
-        {t('buildings.title')}
-      </Typography>
+      <PageHeader title={t('buildings.title')} />
 
-      {error && <Alert severity="error">{error}</Alert>}
+      <NoticeBar notice={notice.notice} onClose={notice.clear} />
 
-      <TableContainer component={Paper}>
-        <Table size="small">
-          <TableHead>
-            <TableRow>
-              <TableCell>{t('buildings.code')}</TableCell>
-              <TableCell>{t('buildings.name')}</TableCell>
-              <TableCell>{t('buildings.address')}</TableCell>
-              <TableCell align="right">{t('buildings.floorCount')}</TableCell>
-              <TableCell align="right">{t('buildings.apartmentCount')}</TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {buildings.map((building) => (
-              <TableRow key={building.id} hover>
-                <TableCell>{building.code}</TableCell>
-                <TableCell>{building.name}</TableCell>
-                <TableCell>{building.address}</TableCell>
-                <TableCell align="right">{building.numberOfFloors}</TableCell>
-                <TableCell align="right">{building.apartmentCount}</TableCell>
-              </TableRow>
-            ))}
-            {buildings.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={5} align="center">
-                  {t('common.noData')}
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </TableContainer>
+      <Paper>
+        <DataTable columns={columns} rows={buildings} loading={loading} size="small" />
+      </Paper>
     </Stack>
   );
 }

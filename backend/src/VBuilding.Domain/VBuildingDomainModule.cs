@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using VBuilding.Localization;
+using Volo.Abp.Emailing;
 using Volo.Abp.FeatureManagement;
 using Volo.Abp.Identity;
 using Volo.Abp.Localization;
@@ -19,10 +20,17 @@ namespace VBuilding;
     typeof(AbpPermissionManagementDomainIdentityModule),
     typeof(AbpTenantManagementDomainModule),
     typeof(AbpFeatureManagementDomainModule),
-    typeof(AbpSettingManagementDomainModule)
+    typeof(AbpSettingManagementDomainModule),
+    typeof(AbpEmailingModule)
 )]
 public class VBuildingDomainModule : AbpModule
 {
+    public override void PreConfigureServices(ServiceConfigurationContext context)
+    {
+        // Extension properties have to be registered before the modules build their DTO mappings.
+        VBuildingModuleExtensionConfigurator.Configure();
+    }
+
     public override void ConfigureServices(ServiceConfigurationContext context)
     {
         Configure<AbpMultiTenancyOptions>(options =>

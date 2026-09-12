@@ -2,6 +2,7 @@ using VBuilding.Localization;
 using VBuilding.Permissions;
 using Volo.Abp.Authorization.Permissions;
 using Volo.Abp.Localization;
+using Volo.Abp.MultiTenancy;
 
 namespace VBuilding.Permissions;
 
@@ -58,15 +59,65 @@ public class VBuildingPermissionDefinitionProvider : PermissionDefinitionProvide
         invoices.AddChild(VBuildingPermissions.Invoices.Generate, L("Permission:Generate"));
         invoices.AddChild(VBuildingPermissions.Invoices.Collect, L("Permission:Collect"));
 
-        var maintenance = group.AddPermission(VBuildingPermissions.MaintenanceRequests.Default, L("Permission:Maintenance"));
-        maintenance.AddChild(VBuildingPermissions.MaintenanceRequests.Create, L("Permission:Create"));
-        maintenance.AddChild(VBuildingPermissions.MaintenanceRequests.Edit, L("Permission:Edit"));
-        maintenance.AddChild(VBuildingPermissions.MaintenanceRequests.Delete, L("Permission:Delete"));
-        maintenance.AddChild(VBuildingPermissions.MaintenanceRequests.Assign, L("Permission:Assign"));
-        maintenance.AddChild(VBuildingPermissions.MaintenanceRequests.Process, L("Permission:Process"));
+        // One child per row of the permission matrix in the specification: what a role may do to a
+        // case is decided power by power, never by a single "manage cases" switch.
+        var cases = group.AddPermission(VBuildingPermissions.Cases.Default, L("Permission:Cases"));
+        cases.AddChild(VBuildingPermissions.Cases.Create, L("Permission:Create"));
+        cases.AddChild(VBuildingPermissions.Cases.ViewAll, L("Permission:ViewAllCases"));
+        cases.AddChild(VBuildingPermissions.Cases.ViewReporter, L("Permission:ViewReporter"));
+        cases.AddChild(VBuildingPermissions.Cases.Assign, L("Permission:Assign"));
+        cases.AddChild(VBuildingPermissions.Cases.ChangeSla, L("Permission:ChangeSla"));
+        cases.AddChild(VBuildingPermissions.Cases.ChangeEta, L("Permission:ChangeEta"));
+        cases.AddChild(VBuildingPermissions.Cases.Process, L("Permission:Process"));
+        cases.AddChild(VBuildingPermissions.Cases.PublicNote, L("Permission:PublicNote"));
+        cases.AddChild(VBuildingPermissions.Cases.InternalNote, L("Permission:InternalNote"));
+        cases.AddChild(VBuildingPermissions.Cases.ProposeResolution, L("Permission:ProposeResolution"));
+        cases.AddChild(VBuildingPermissions.Cases.Close, L("Permission:CloseCase"));
+        cases.AddChild(VBuildingPermissions.Cases.Escalate, L("Permission:Escalate"));
+        cases.AddChild(VBuildingPermissions.Cases.Emergency, L("Permission:Emergency"));
+
+        var issueGroups = group.AddPermission(VBuildingPermissions.IssueGroups.Default, L("Permission:IssueGroups"));
+        issueGroups.AddChild(VBuildingPermissions.IssueGroups.Create, L("Permission:Create"));
+        issueGroups.AddChild(VBuildingPermissions.IssueGroups.Edit, L("Permission:Edit"));
+        issueGroups.AddChild(VBuildingPermissions.IssueGroups.Delete, L("Permission:Delete"));
+
+        var invitations = group.AddPermission(VBuildingPermissions.Invitations.Default, L("Permission:Invitations"));
+        invitations.AddChild(VBuildingPermissions.Invitations.Create, L("Permission:Invite"));
+        invitations.AddChild(VBuildingPermissions.Invitations.Resend, L("Permission:Resend"));
+        invitations.AddChild(VBuildingPermissions.Invitations.Revoke, L("Permission:Revoke"));
+
+        DefinePlans(group);
 
         var reports = group.AddPermission(VBuildingPermissions.Reports.Default, L("Permission:Reports"));
         reports.AddChild(VBuildingPermissions.Reports.Export, L("Permission:Export"));
+    }
+
+    /// <summary>
+    /// The catalogue is host data, but the tree is split rather than made host-only as a whole.
+    ///
+    /// ABP's permission checker returns false for a host-side permission the moment there is a
+    /// current tenant, so marking the parent Host would take PlanAppService.GetMyUsageAsync with
+    /// it — and a workspace administrator who cannot see their own ceiling only discovers it when
+    /// a create fails. So the parent stays on both sides, carrying nothing but the right to read
+    /// your own subscription, while every write that touches what the operator sells is Host.
+    /// </summary>
+    private static void DefinePlans(PermissionGroupDefinition group)
+    {
+        var plans = group.AddPermission(VBuildingPermissions.Plans.Default, L("Permission:Plans"));
+
+        // Reading the price list is a separate right from reading your own subscription: the tiers,
+        // their prices and the customer count per tier are the operator's, and the parent
+        // permission is granted to a manager inside every tenant.
+        plans.AddChild(VBuildingPermissions.Plans.ViewCatalogue, L("Permission:ViewPlanCatalogue"),
+            multiTenancySide: MultiTenancySides.Host);
+        plans.AddChild(VBuildingPermissions.Plans.Create, L("Permission:Create"),
+            multiTenancySide: MultiTenancySides.Host);
+        plans.AddChild(VBuildingPermissions.Plans.Edit, L("Permission:Edit"),
+            multiTenancySide: MultiTenancySides.Host);
+        plans.AddChild(VBuildingPermissions.Plans.Delete, L("Permission:Delete"),
+            multiTenancySide: MultiTenancySides.Host);
+        plans.AddChild(VBuildingPermissions.Plans.Assign, L("Permission:AssignPlan"),
+            multiTenancySide: MultiTenancySides.Host);
     }
 
     private static LocalizableString L(string name) => LocalizableString.Create<VBuildingResource>(name);

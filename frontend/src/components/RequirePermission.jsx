@@ -6,10 +6,15 @@ import { useAuth } from '../context/AuthContext';
 /**
  * Client-side route guard. The backend still checks permissions on every call;
  * this only keeps the UI from showing screens the user cannot use.
+ *
+ * `permission` and `feature` fail differently on purpose. A missing permission is about this
+ * person, so the screen says so and the user can ask for it; a missing feature is about the whole
+ * workspace's plan, nobody signed in can do anything about it from here, and the menu entry is
+ * gone as well — so that one redirects home rather than leaving a dead end at a bookmarked URL.
  */
-export default function RequirePermission({ permission, children }) {
+export default function RequirePermission({ permission, feature, children }) {
   const { t } = useTranslation();
-  const { user, loading, can } = useAuth();
+  const { user, loading, can, hasFeature } = useAuth();
   const location = useLocation();
 
   if (loading) {
@@ -24,12 +29,21 @@ export default function RequirePermission({ permission, children }) {
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
+  // Accounts created with a temporary password must set their own before doing anything.
+  if (user.shouldChangePassword && location.pathname !== '/change-password') {
+    return <Navigate to="/change-password" replace />;
+  }
+
   if (permission && !can(permission)) {
     return (
       <Alert severity="warning" sx={{ mt: 2 }}>
         {t('auth.noPermission', { permission })}
       </Alert>
     );
+  }
+
+  if (feature && !hasFeature(feature)) {
+    return <Navigate to="/" replace />;
   }
 
   return children;

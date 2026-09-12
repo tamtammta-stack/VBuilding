@@ -49,7 +49,8 @@ dotnet run
 ```
 
 > After pulling changes that add entities, create the follow-up migration before running
-> DbMigrator again, e.g. `dotnet ef migrations add Billing_Maintenance`.
+> DbMigrator again, e.g. `dotnet ef migrations add Billing_Maintenance` and
+> `dotnet ef migrations add UserInvitations`.
 
 **3. Run the API:**
 
@@ -66,11 +67,36 @@ Swagger: https://localhost:44300/swagger
 cd frontend
 npm install
 npm run dev
+
+npm run lint          # ESLint, fails on warnings
+npm run format        # Prettier over src/
 ```
 
 Open http://localhost:5173 and sign in with `admin` / `1q2w3E*` (leave the Tenant field empty).
 
-> Before deploying: move `Jwt:Key` (32 characters minimum) to environment variables or User Secrets, and change the admin password.
+> `Jwt:Key` ships empty on purpose, so the host refuses to start until it is set:
+> `dotnet user-secrets set "Jwt:Key" "<random string of 32+ characters>"`. Change the admin
+> password before deploying too.
+
+**5. (Optional) Point invitation emails at a mail server.** The `Settings` section of
+`VBuilding.HttpApi.Host/appsettings.json` feeds ABP's setting system:
+
+```json
+"Settings": {
+  "Abp.Mailing.DefaultFromAddress": "no-reply@vbuilding.local",
+  "Abp.Mailing.Smtp.Host": "smtp.example.com",
+  "Abp.Mailing.Smtp.Port": "587",
+  "Abp.Mailing.Smtp.EnableSsl": "true",
+  "Abp.Mailing.Smtp.UseDefaultCredentials": "false",
+  "Abp.Mailing.Smtp.UserName": "no-reply@vbuilding.local",
+  "VBuilding.Invitations.ClientUrl": "http://localhost:5173"
+}
+```
+
+`ClientUrl` must be the address of the **admin web**, not the API — the invitation link is built
+from it. `Abp.Mailing.Smtp.Password` is an encrypted setting, so set it through the
+setting-management API rather than in the file. Without a reachable SMTP server the invitation
+row is still created and the UI reports the delivery failure, so you can re-send later.
 
 ## Authorization model
 
@@ -119,6 +145,32 @@ Data tree: `Building → Floor → Apartment → Resident → Vehicle / Pet`.
 - **Primary contact** — one per apartment; assigning a new one automatically clears the previous flag.
 - **Vehicles** — plate numbers are normalized (uppercase, spaces/dashes stripped) and unique per tenant. `POST /api/app/vehicle/get-by-plate-number?plateNumber=` gives security staff a quick lookup at the gate.
 - **Resident accounts** — `POST /api/app/resident/{id}/account` creates a user, assigns the `resident` role, and forces a password change on first login.
+
+## Users, invitations and permissions
+
+**User list** — accounts and pending invitations sit on two tabs of the same screen. Each row shows
+the person's roles, whether the account is active and when they last signed in (recorded on the
+Identity user as an ABP extension property, stamped by `/api/auth/login`). Rows can be selected for
+bulk activate / deactivate / delete; the signed-in account is always excluded so an administrator
+cannot lock themselves out.
+
+**Invitations** — an administrator enters one or more addresses, picks a role and optionally a
+building, and the server emails each person a link. Only the SHA-256 hash of the link's token is
+stored, so a leaked database row cannot be turned back into a working link. Each address is created
+in its own committed transaction and the result reports per-address outcomes, so one bad address
+never sinks the batch. The recipient opens `/accept-invite?token=…`, chooses a user name and a
+password, and lands in the tenant that invited them with the roles they were given. Pending
+invitations can be re-sent (which issues a fresh token) or revoked.
+
+**Role matrix** — *Roles & permissions* is a grid: one block per feature, one row per role, one
+column per action, with a frozen first column and a sticky save bar that names the roles with
+unsaved edits. Ticking a child action implies its parent, and clearing the parent clears the block.
+Only the roles that actually changed are written back.
+
+**Per-user permissions** — a drawer over the user list edits the grants attached to one account.
+Permissions inherited from a role are shown switched on and locked, labelled with the role they come
+from, because removing them means editing the role rather than the user. Quick actions clear
+everything, grant everything, or copy another user's direct grants.
 
 ## Fees, maintenance and reports
 

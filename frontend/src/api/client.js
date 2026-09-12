@@ -31,7 +31,8 @@ api.interceptors.request.use((config) => {
   }
   // ABP resolves the request culture from this header, so server messages and
   // generated Excel templates come back in the language the user picked.
-  config.headers['Accept-Language'] = i18n.language || 'vi';
+  // resolvedLanguage is the supported language actually in use ("en" rather than "en-US").
+  config.headers['Accept-Language'] = i18n.resolvedLanguage || i18n.language || 'vi';
   return config;
 });
 
@@ -47,15 +48,21 @@ api.interceptors.response.use(
     if (error.response?.status === 401 && auth?.refreshToken && !original._retried) {
       original._retried = true;
       try {
-        refreshing =
-          refreshing || axios.post(`${baseURL}/api/auth/refresh`, { refreshToken: auth.refreshToken });
+        // Cleared in finally on the shared promise, not by each waiter: a burst of parallel 401s
+        // must all ride the same refresh, otherwise a second one replays an already-rotated token.
+        if (!refreshing) {
+          refreshing = axios
+            .post(`${baseURL}/api/auth/refresh`, { refreshToken: auth.refreshToken })
+            .finally(() => {
+              refreshing = null;
+            });
+        }
+
         const { data } = await refreshing;
-        refreshing = null;
         saveAuth(data);
         original.headers.Authorization = `Bearer ${data.accessToken}`;
         return api(original);
       } catch (e) {
-        refreshing = null;
         clearAuth();
         window.location.href = '/login';
         return Promise.reject(e);

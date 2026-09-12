@@ -1,15 +1,13 @@
 using System.ComponentModel.DataAnnotations;
-using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using VBuilding.Auth;
 using Volo.Abp;
 using Volo.Abp.AspNetCore.Mvc;
-using Volo.Abp.Authorization.Permissions;
 using Volo.Abp.Identity;
 using Volo.Abp.Identity.AspNetCore;
+using Volo.Abp.Data;
 using Volo.Abp.MultiTenancy;
-using Volo.Abp.Security.Claims;
 using Volo.Abp.Users;
 
 namespace VBuilding.Controllers;
@@ -48,6 +46,9 @@ public class CurrentUserProfile
 
     /// <summary>Granted permissions, used by the client to build its menu.</summary>
     public List<string> GrantedPermissions { get; set; } = new();
+
+    /// <summary>Feature values of the caller's plan, so the client can hide what the plan excludes.</summary>
+    public Dictionary<string, string> Features { get; set; } = new();
 }
 
 /// <summary>
@@ -63,9 +64,8 @@ public class AuthController : AbpControllerBase
     private readonly ITenantStore _tenantStore;
     private readonly ICurrentTenant _currentTenant;
     private readonly ICurrentUser _currentUser;
-    private readonly IPermissionDefinitionManager _permissionDefinitionManager;
-    private readonly IPermissionChecker _permissionChecker;
     private readonly JwtTokenService _tokenService;
+    private readonly CurrentUserProfileFactory _profileFactory;
 
     public AuthController(
         IdentityUserManager userManager,
@@ -73,18 +73,16 @@ public class AuthController : AbpControllerBase
         ITenantStore tenantStore,
         ICurrentTenant currentTenant,
         ICurrentUser currentUser,
-        IPermissionDefinitionManager permissionDefinitionManager,
-        IPermissionChecker permissionChecker,
-        JwtTokenService tokenService)
+        JwtTokenService tokenService,
+        CurrentUserProfileFactory profileFactory)
     {
         _userManager = userManager;
         _signInManager = signInManager;
         _tenantStore = tenantStore;
         _currentTenant = currentTenant;
         _currentUser = currentUser;
-        _permissionDefinitionManager = permissionDefinitionManager;
-        _permissionChecker = permissionChecker;
         _tokenService = tokenService;
+        _profileFactory = profileFactory;
         LocalizationResource = typeof(Localization.VBuildingResource);
     }
 
@@ -102,6 +100,11 @@ public class AuthController : AbpControllerBase
             if (user is null)
                 throw new UserFriendlyException(L["InvalidUserNameOrPassword"], code: "401");
 
+            // Checked before the password so a disabled account gets the specific message;
+            // AbpSignInManager would otherwise fail first with the generic one.
+            if (!user.IsActive)
+                throw new UserFriendlyException(L["AccountDeactivated"], code: "403");
+
             var result = await _signInManager.CheckPasswordSignInAsync(user, input.Password, lockoutOnFailure: true);
 
             if (result.IsLockedOut)
@@ -110,8 +113,10 @@ public class AuthController : AbpControllerBase
             if (!result.Succeeded)
                 throw new UserFriendlyException(L["InvalidUserNameOrPassword"], code: "401");
 
-            if (!user.IsActive)
-                throw new UserFriendlyException(L["AccountDeactivated"], code: "403");
+            // Recorded here rather than on refresh, so the column reflects real sign-ins
+            // instead of the background token rotation the SPA does every hour.
+            user.SetProperty(VBuildingUserExtensions.LastLoginTime, DateTime.UtcNow);
+            await _userManager.UpdateAsync(user);
 
             return await BuildResponseAsync(user);
         }
@@ -121,15 +126,16 @@ public class AuthController : AbpControllerBase
     [AllowAnonymous]
     public async Task<LoginResponse> RefreshAsync(RefreshRequest input)
     {
-        var userId = _tokenService.ValidateRefreshToken(input.RefreshToken)
-                     ?? throw new UserFriendlyException(L["SessionExpired"], code: "401");
+        var token = _tokenService.ValidateRefreshToken(input.RefreshToken)
+                    ?? throw new UserFriendlyException(L["SessionExpired"], code: "401");
 
-        var user = await _userManager.FindByIdAsync(userId.ToString());
-        if (user is null || !user.IsActive)
-            throw new UserFriendlyException(L["AccountNotAvailable"], code: "403");
-
-        using (_currentTenant.Change(user.TenantId))
+        // Switch tenant first: the user lookup itself is filtered by the current tenant.
+        using (_currentTenant.Change(token.TenantId))
         {
+            var user = await _userManager.FindByIdAsync(token.UserId.ToString());
+            if (user is null || !user.IsActive)
+                throw new UserFriendlyException(L["AccountNotAvailable"], code: "403");
+
             return await BuildResponseAsync(user);
         }
     }
@@ -140,7 +146,7 @@ public class AuthController : AbpControllerBase
     public async Task<CurrentUserProfile> GetCurrentUserAsync()
     {
         var user = await _userManager.GetByIdAsync(_currentUser.GetId());
-        return await BuildProfileAsync(user);
+        return await _profileFactory.CreateAsync(user);
     }
 
     // ---------------- helpers ----------------
@@ -166,51 +172,7 @@ public class AuthController : AbpControllerBase
             AccessToken = accessToken,
             RefreshToken = refreshToken,
             ExpiresAt = expiresAt,
-            User = await BuildProfileAsync(user)
+            User = await _profileFactory.CreateAsync(user)
         };
-    }
-
-    private async Task<CurrentUserProfile> BuildProfileAsync(IdentityUser user)
-    {
-        var roles = await _userManager.GetRolesAsync(user);
-
-        // IPermissionChecker works on a ClaimsPrincipal, so build one carrying exactly the same
-        // claims as the access token, otherwise the result would not match real API calls.
-        var principal = BuildPrincipal(user, roles);
-
-        var granted = new List<string>();
-        foreach (var definition in await _permissionDefinitionManager.GetPermissionsAsync())
-        {
-            if (await _permissionChecker.IsGrantedAsync(principal, definition.Name))
-                granted.Add(definition.Name);
-        }
-
-        return new CurrentUserProfile
-        {
-            Id = user.Id,
-            TenantId = user.TenantId,
-            UserName = user.UserName,
-            Name = user.Name,
-            Email = user.Email,
-            ShouldChangePassword = user.ShouldChangePasswordOnNextLogin,
-            Roles = roles.ToList(),
-            GrantedPermissions = granted
-        };
-    }
-
-    private static ClaimsPrincipal BuildPrincipal(IdentityUser user, IEnumerable<string> roles)
-    {
-        var claims = new List<Claim>
-        {
-            new(AbpClaimTypes.UserId, user.Id.ToString()),
-            new(AbpClaimTypes.UserName, user.UserName)
-        };
-
-        if (user.TenantId is { } tenantId)
-            claims.Add(new Claim(AbpClaimTypes.TenantId, tenantId.ToString()));
-
-        claims.AddRange(roles.Select(role => new Claim(AbpClaimTypes.Role, role)));
-
-        return new ClaimsPrincipal(new ClaimsIdentity(claims, "Bearer"));
     }
 }

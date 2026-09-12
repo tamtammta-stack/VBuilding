@@ -29,4 +29,11 @@ public class Floor : FullAuditedAggregateRoot<Guid>, IMultiTenant
         Name = Check.NotNullOrWhiteSpace(name, nameof(name), VBuildingConsts.MaxLengths.Name).Trim();
         return this;
     }
+
+    /// <summary>Uniqueness of the level inside the building is enforced by the app service.</summary>
+    public Floor ChangeLevel(int level)
+    {
+        Level = level;
+        return this;
+    }
 }

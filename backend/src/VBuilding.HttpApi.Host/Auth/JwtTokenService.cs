@@ -56,8 +56,11 @@ public class JwtTokenService : ITransientDependency
         return CreateToken(claims, DateTime.UtcNow.AddDays(_options.RefreshTokenDays));
     }
 
-    /// <summary>Validates a refresh token and returns the user id when it is valid.</summary>
-    public Guid? ValidateRefreshToken(string refreshToken)
+    /// <summary>
+    /// Validates a refresh token and returns the user together with the tenant it belongs to.
+    /// The tenant matters: without it the user lookup runs in the host scope and finds nobody.
+    /// </summary>
+    public (Guid UserId, Guid? TenantId)? ValidateRefreshToken(string refreshToken)
     {
         try
         {
@@ -74,8 +77,13 @@ public class JwtTokenService : ITransientDependency
             }, out _);
 
             if (principal.FindFirstValue(RefreshTokenClaimType) != RefreshTokenClaimValue) return null;
+            if (!Guid.TryParse(principal.FindFirstValue(AbpClaimTypes.UserId), out var userId)) return null;
 
-            return Guid.TryParse(principal.FindFirstValue(AbpClaimTypes.UserId), out var userId) ? userId : null;
+            var tenantId = Guid.TryParse(principal.FindFirstValue(AbpClaimTypes.TenantId), out var parsed)
+                ? parsed
+                : (Guid?)null;
+
+            return (userId, tenantId);
         }
         catch
         {

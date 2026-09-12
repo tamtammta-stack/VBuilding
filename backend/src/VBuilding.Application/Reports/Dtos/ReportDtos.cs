@@ -39,16 +39,24 @@ public class BuildingRevenueDto
     public decimal CollectionRate { get; set; }
 }
 
-public class MaintenanceReportDto
+/// <summary>
+/// How the building handled its cases over the period. The field names are the ones the reports
+/// screen already reads, so replacing maintenance tickets with cases did not move the charts.
+/// </summary>
+public class CaseReportDto
 {
     public int TotalCount { get; set; }
+
+    /// <summary>Cases the work is finished on, whether or not a manager has closed them.</summary>
     public int CompletedCount { get; set; }
+
+    /// <summary>Cases that missed their response commitment.</summary>
     public int OverdueCount { get; set; }
 
-    /// <summary>Completed on or before the due date, as a percentage of completed tickets.</summary>
+    /// <summary>Answered on or before the commitment, as a percentage of the cases answered at all.</summary>
     public decimal SlaComplianceRate { get; set; }
 
-    /// <summary>Average hours from creation to completion.</summary>
+    /// <summary>Average hours from the report reaching us to the work being done.</summary>
     public double AverageResolutionHours { get; set; }
 }
 
@@ -64,5 +72,5 @@ public class ReportOverviewDto
     public List<MonthlyRevenueDto> MonthlyRevenue { get; set; } = new();
     public List<RevenueByFeeTypeDto> RevenueByFeeType { get; set; } = new();
     public List<BuildingRevenueDto> TopBuildings { get; set; } = new();
-    public MaintenanceReportDto Maintenance { get; set; } = new();
+    public CaseReportDto Cases { get; set; } = new();
 }

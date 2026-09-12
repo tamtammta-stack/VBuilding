@@ -137,6 +137,13 @@ public class Invoice : FullAuditedAggregateRoot<Guid>, IMultiTenant
     {
         if (Status is InvoiceStatus.Cancelled or InvoiceStatus.Draft) return;
 
+        // A zero-value invoice has nothing to collect, so it is settled by definition.
+        if (TotalAmount <= 0)
+        {
+            Status = InvoiceStatus.Paid;
+            return;
+        }
+
         var now = asOf ?? DateTime.UtcNow;
 
         Status = PaidAmount >= TotalAmount && TotalAmount > 0

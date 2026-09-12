@@ -19,8 +19,18 @@ public class VBuildingSettingDefinitionProvider : SettingDefinitionProvider
             Create(VBuildingSettings.Ui.BorderRadius, VBuildingSettings.Defaults.BorderRadius, "Setting:BorderRadius"),
             Create(VBuildingSettings.Ui.FontSize, VBuildingSettings.Defaults.FontSize, "Setting:FontSize")
         );
+
+        // Invitation settings hold an address and a policy value, not a user preference,
+        // so they stay on the server and are not exposed to clients.
+        context.Add(
+            Create(VBuildingSettings.Invitations.ClientUrl, VBuildingSettings.Defaults.ClientUrl,
+                "Setting:InvitationClientUrl", isVisibleToClients: false),
+            Create(VBuildingSettings.Invitations.ValidDays, VBuildingSettings.Defaults.InvitationValidDays,
+                "Setting:InvitationValidDays", isVisibleToClients: false)
+        );
     }
 
-    private static SettingDefinition Create(string name, string defaultValue, string displayNameKey) =>
-        new(name, defaultValue, LocalizableString.Create<VBuildingResource>(displayNameKey), isVisibleToClients: true);
+    private static SettingDefinition Create(string name, string defaultValue, string displayNameKey,
+        bool isVisibleToClients = true) =>
+        new(name, defaultValue, LocalizableString.Create<VBuildingResource>(displayNameKey), isVisibleToClients: isVisibleToClients);
 }

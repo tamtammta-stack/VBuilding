@@ -1,5 +1,4 @@
 import {
-  Alert,
   Box,
   Button,
   Card,
@@ -13,31 +12,40 @@ import {
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { errorMessage } from '../api/client';
-import { SUPPORTED_LANGUAGES } from '../i18n';
+import { errorMessage } from '../api';
+import NoticeBar from '../components/NoticeBar';
 import { useAuth } from '../context/AuthContext';
+import { useNotice } from '../hooks';
+import { SUPPORTED_LANGUAGES } from '../i18n';
 
+const EMPTY_FORM = { userName: '', password: '', tenantName: '' };
+
+/** Public sign-in screen: tenant, credentials and the language the app starts in. */
 export default function LoginPage() {
   const { t, i18n } = useTranslation();
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const notice = useNotice();
+  const { clear, showError } = notice;
 
-  const [form, setForm] = useState({ userName: '', password: '', tenantName: '' });
-  const [error, setError] = useState('');
+  const [form, setForm] = useState(EMPTY_FORM);
   const [submitting, setSubmitting] = useState(false);
 
   const set = (key) => (e) => setForm((prev) => ({ ...prev, [key]: e.target.value }));
 
   async function handleSubmit(e) {
     e.preventDefault();
-    setError('');
+    clear();
     setSubmitting(true);
     try {
       await login(form);
+      // Back to wherever the guard interrupted the visitor, or to the dashboard.
       navigate(location.state?.from?.pathname || '/', { replace: true });
     } catch (err) {
-      setError(errorMessage(err, t('auth.signInFailed')));
+      // The banner flattens the error itself but knows no fallback, so the wording that belongs
+      // to signing in is applied first — a network failure carries no message of its own.
+      showError(new Error(errorMessage(err, t('auth.signInFailed'))));
     } finally {
       setSubmitting(false);
     }
@@ -81,10 +89,10 @@ export default function LoginPage() {
             </TextField>
           </Stack>
 
-          {error && (
-            <Alert severity="error" sx={{ mb: 2 }}>
-              {error}
-            </Alert>
+          {notice.notice && (
+            <Box sx={{ mb: 2 }}>
+              <NoticeBar notice={notice.notice} onClose={clear} />
+            </Box>
           )}
 
           <form onSubmit={handleSubmit}>

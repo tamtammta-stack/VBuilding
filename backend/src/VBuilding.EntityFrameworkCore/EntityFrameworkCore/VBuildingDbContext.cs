@@ -1,8 +1,10 @@
 using Microsoft.EntityFrameworkCore;
 using VBuilding.Billing;
 using VBuilding.Buildings;
-using VBuilding.Maintenance;
+using VBuilding.Cases;
+using VBuilding.Invitations;
 using VBuilding.Pets;
+using VBuilding.Plans;
 using VBuilding.Residents;
 using VBuilding.Vehicles;
 using Volo.Abp.Data;
@@ -46,9 +48,21 @@ public class VBuildingDbContext :
     public DbSet<InvoiceItem> InvoiceItems { get; set; }
     public DbSet<Payment> Payments { get; set; }
 
-    // --- Maintenance ---
-    public DbSet<MaintenanceRequest> MaintenanceRequests { get; set; }
-    public DbSet<MaintenanceComment> MaintenanceComments { get; set; }
+    // --- Cases (vụ việc) ---
+    public DbSet<IssueGroup> IssueGroups { get; set; }
+    public DbSet<Case> Cases { get; set; }
+    public DbSet<CaseNote> CaseNotes { get; set; }
+    public DbSet<CaseAttachment> CaseAttachments { get; set; }
+    public DbSet<CaseEtaChange> CaseEtaChanges { get; set; }
+    public DbSet<CaseTimelineEntry> CaseTimelineEntries { get; set; }
+
+    // --- Onboarding ---
+    public DbSet<UserInvitation> UserInvitations { get; set; }
+
+    // --- Subscription plans (host level, never per tenant) ---
+    public DbSet<Plan> Plans { get; set; }
+    public DbSet<PlanFeature> PlanFeatures { get; set; }
+    public DbSet<TenantPlan> TenantPlans { get; set; }
 
     // --- Identity (ABP) ---
     public DbSet<IdentityUser> Users { get; set; }
@@ -191,31 +205,149 @@ public class VBuildingDbContext :
             b.HasOne<Invoice>().WithMany().HasForeignKey(x => x.InvoiceId).OnDelete(DeleteBehavior.Cascade);
         });
 
-        builder.Entity<MaintenanceRequest>(b =>
+        builder.Entity<IssueGroup>(b =>
         {
-            b.ToTable(VBuildingConsts.DbTablePrefix + "MaintenanceRequests", VBuildingConsts.DbSchema);
+            b.ToTable(VBuildingConsts.DbTablePrefix + "IssueGroups", VBuildingConsts.DbSchema);
             b.ConfigureByConvention();
             b.Property(x => x.Code).IsRequired().HasMaxLength(VBuildingConsts.MaxLengths.Code);
-            b.Property(x => x.Title).IsRequired().HasMaxLength(VBuildingConsts.MaxLengths.Name);
-            b.Property(x => x.Description).HasMaxLength(2000);
-            b.Property(x => x.Resolution).HasMaxLength(2000);
-            b.Ignore(x => x.IsOverdue);
-
+            b.Property(x => x.Name).IsRequired().HasMaxLength(VBuildingConsts.MaxLengths.Name);
             b.HasIndex(x => new { x.TenantId, x.Code }).IsUnique().HasFilter("[IsDeleted] = 0");
-            b.HasIndex(x => new { x.BuildingId, x.Status });
-
-            b.HasOne<Building>().WithMany().HasForeignKey(x => x.BuildingId).OnDelete(DeleteBehavior.Restrict);
-            b.HasOne<Apartment>().WithMany().HasForeignKey(x => x.ApartmentId).OnDelete(DeleteBehavior.NoAction);
-            b.HasOne<Floor>().WithMany().HasForeignKey(x => x.FloorId).OnDelete(DeleteBehavior.NoAction);
-            b.HasMany(x => x.Comments).WithOne().HasForeignKey(x => x.RequestId).OnDelete(DeleteBehavior.Cascade);
         });
 
-        builder.Entity<MaintenanceComment>(b =>
+        builder.Entity<Case>(b =>
         {
-            b.ToTable(VBuildingConsts.DbTablePrefix + "MaintenanceComments", VBuildingConsts.DbSchema);
+            b.ToTable(VBuildingConsts.DbTablePrefix + "Cases", VBuildingConsts.DbSchema);
             b.ConfigureByConvention();
-            b.Property(x => x.Content).IsRequired().HasMaxLength(2000);
-            b.HasIndex(x => x.RequestId);
+            b.Property(x => x.Code).IsRequired().HasMaxLength(VBuildingConsts.MaxLengths.Code);
+            b.Property(x => x.LocationText).IsRequired().HasMaxLength(VBuildingConsts.MaxLengths.Address);
+            b.Property(x => x.Content).IsRequired().HasMaxLength(VBuildingConsts.Cases.MaxTextLength);
+            b.Property(x => x.Cause).HasMaxLength(VBuildingConsts.Cases.MaxTextLength);
+            b.Property(x => x.HandlingMethod).HasMaxLength(VBuildingConsts.Cases.MaxTextLength);
+            b.Property(x => x.FinalResult).HasMaxLength(VBuildingConsts.Cases.MaxTextLength);
+            b.Property(x => x.EmergencyNote).HasMaxLength(VBuildingConsts.Cases.MaxTextLength);
+
+            // Computed from the current time; there is nothing to persist and nothing to translate.
+            b.Ignore(x => x.IsSlaBreached);
+            b.Ignore(x => x.IsEtaBreached);
+            b.Ignore(x => x.IsUpdateOverdue);
+
+            // The case number is quoted over the phone, so it has to be unique for the whole
+            // database rather than per tenant, exactly like the invitation token hash.
+            b.HasIndex(x => x.Code).IsUnique().HasFilter("[IsDeleted] = 0");
+            b.HasIndex(x => new { x.BuildingId, x.Status });
+            b.HasIndex(x => new { x.TenantId, x.ReporterUserId });
+            b.HasIndex(x => x.AssigneeUserId);
+
+            b.HasOne<Building>().WithMany().HasForeignKey(x => x.BuildingId).OnDelete(DeleteBehavior.Restrict);
+            b.HasOne<IssueGroup>().WithMany().HasForeignKey(x => x.IssueGroupId).OnDelete(DeleteBehavior.Restrict);
+            b.HasOne<Apartment>().WithMany().HasForeignKey(x => x.LocationApartmentId).OnDelete(DeleteBehavior.NoAction);
+            b.HasOne<Floor>().WithMany().HasForeignKey(x => x.FloorId).OnDelete(DeleteBehavior.NoAction);
+
+            // The four child collections are part of the aggregate and have no life of their own.
+            b.HasMany(x => x.Notes).WithOne().HasForeignKey(x => x.CaseId).OnDelete(DeleteBehavior.Cascade);
+            b.HasMany(x => x.Attachments).WithOne().HasForeignKey(x => x.CaseId).OnDelete(DeleteBehavior.Cascade);
+            b.HasMany(x => x.EtaChanges).WithOne().HasForeignKey(x => x.CaseId).OnDelete(DeleteBehavior.Cascade);
+            b.HasMany(x => x.Timeline).WithOne().HasForeignKey(x => x.CaseId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<CaseNote>(b =>
+        {
+            b.ToTable(VBuildingConsts.DbTablePrefix + "CaseNotes", VBuildingConsts.DbSchema);
+            b.ConfigureByConvention();
+            b.Property(x => x.Content).IsRequired().HasMaxLength(VBuildingConsts.Cases.MaxTextLength);
+            b.HasIndex(x => new { x.CaseId, x.IsInternal });
+        });
+
+        builder.Entity<CaseAttachment>(b =>
+        {
+            b.ToTable(VBuildingConsts.DbTablePrefix + "CaseAttachments", VBuildingConsts.DbSchema);
+            b.ConfigureByConvention();
+            b.Property(x => x.FileName).IsRequired().HasMaxLength(VBuildingConsts.MaxLengths.Name);
+            b.Property(x => x.ContentType).IsRequired().HasMaxLength(VBuildingConsts.MaxLengths.Code);
+            b.Property(x => x.BlobName).IsRequired().HasMaxLength(VBuildingConsts.MaxLengths.Name);
+            b.HasIndex(x => x.CaseId);
+        });
+
+        builder.Entity<CaseEtaChange>(b =>
+        {
+            b.ToTable(VBuildingConsts.DbTablePrefix + "CaseEtaChanges", VBuildingConsts.DbSchema);
+            b.ConfigureByConvention();
+            b.Property(x => x.Reason).IsRequired().HasMaxLength(VBuildingConsts.Cases.MaxTextLength);
+            b.Property(x => x.CurrentSituation).HasMaxLength(VBuildingConsts.Cases.MaxTextLength);
+            b.HasIndex(x => x.CaseId);
+        });
+
+        builder.Entity<CaseTimelineEntry>(b =>
+        {
+            b.ToTable(VBuildingConsts.DbTablePrefix + "CaseTimelineEntries", VBuildingConsts.DbSchema);
+            b.ConfigureByConvention();
+            b.Property(x => x.Detail).HasMaxLength(VBuildingConsts.Cases.MaxTextLength);
+            b.HasIndex(x => new { x.CaseId, x.At });
+        });
+
+        builder.Entity<UserInvitation>(b =>
+        {
+            b.ToTable(VBuildingConsts.DbTablePrefix + "UserInvitations", VBuildingConsts.DbSchema);
+            b.ConfigureByConvention();
+            b.Property(x => x.Email).IsRequired().HasMaxLength(VBuildingConsts.MaxLengths.Email);
+            b.Property(x => x.TokenHash).IsRequired().HasMaxLength(VBuildingConsts.MaxLengths.TokenHash);
+            b.Property(x => x.RoleNames).IsRequired().HasMaxLength(VBuildingConsts.MaxLengths.RoleNames);
+
+            // The token is looked up on every accept-invite request and the row is found by hash
+            // alone, without a tenant filter, so this index has to be unique across the database.
+            b.HasIndex(x => x.TokenHash).IsUnique().HasFilter("[IsDeleted] = 0");
+            b.HasIndex(x => new { x.TenantId, x.Email, x.Status });
+        });
+
+        // The three plan tables belong to the host, not to a workspace: they are the catalogue
+        // being sold and the record of who bought what. None of them implements IMultiTenant, so
+        // ABP adds no tenant filter and no key of theirs may include a tenant column.
+        builder.Entity<Plan>(b =>
+        {
+            b.ToTable(VBuildingConsts.DbTablePrefix + "Plans", VBuildingConsts.DbSchema);
+            b.ConfigureByConvention();
+            b.Property(x => x.Code).IsRequired().HasMaxLength(VBuildingConsts.MaxLengths.Code);
+            b.Property(x => x.Name).IsRequired().HasMaxLength(VBuildingConsts.MaxLengths.Name);
+            b.Property(x => x.Description).HasMaxLength(VBuildingConsts.MaxLengths.Note);
+            b.Property(x => x.MonthlyPrice).HasPrecision(18, 2);
+
+            // One row per tier for the whole installation, so the code is unique globally.
+            b.HasIndex(x => x.Code).IsUnique().HasFilter("[IsDeleted] = 0");
+
+            b.HasMany(x => x.Features).WithOne().HasForeignKey(x => x.PlanId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // Loaded with every plan, always. The feature list *is* the plan: PlanManager.ApplyAsync
+            // copies it onto a tenant and explicitly clears whatever the plan does not mention. ABP's
+            // repositories do not include navigations unless told to, so without this a plan fetched
+            // by id in a fresh DbContext arrives with an empty collection and assigning "pro" would
+            // silently wipe the workspace back to the defined defaults instead of upgrading it.
+            b.Navigation(x => x.Features).AutoInclude();
+        });
+
+        builder.Entity<PlanFeature>(b =>
+        {
+            b.ToTable(VBuildingConsts.DbTablePrefix + "PlanFeatures", VBuildingConsts.DbSchema);
+            b.ConfigureByConvention();
+            b.Property(x => x.Name).IsRequired().HasMaxLength(VBuildingConsts.MaxLengths.Name);
+            b.Property(x => x.Value).IsRequired().HasMaxLength(VBuildingConsts.MaxLengths.Code);
+
+            // No soft-delete filter here: PlanFeature is a plain child entity and carries no
+            // IsDeleted column, so a filtered index would not compile in SQL Server.
+            b.HasIndex(x => new { x.PlanId, x.Name }).IsUnique();
+        });
+
+        builder.Entity<TenantPlan>(b =>
+        {
+            b.ToTable(VBuildingConsts.DbTablePrefix + "TenantPlans", VBuildingConsts.DbSchema);
+            b.ConfigureByConvention();
+            b.Property(x => x.Note).HasMaxLength(VBuildingConsts.MaxLengths.Note);
+
+            // A workspace is on exactly one plan; PlanManager.AssignAsync updates the row in place
+            // rather than inserting a second one, and this index is what keeps that honest.
+            b.HasIndex(x => x.TenantId).IsUnique().HasFilter("[IsDeleted] = 0");
+
+            b.HasOne<Plan>().WithMany().HasForeignKey(x => x.PlanId).OnDelete(DeleteBehavior.Restrict);
         });
 
         builder.Entity<Pet>(b =>

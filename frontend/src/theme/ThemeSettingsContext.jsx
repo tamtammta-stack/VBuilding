@@ -1,7 +1,7 @@
 import CssBaseline from '@mui/material/CssBaseline';
 import { ThemeProvider } from '@mui/material/styles';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import api from '../api/client';
+import { userPreferencesApi } from '../api';
 import { DEFAULT_PREFERENCES, buildTheme, resolveMode } from './buildTheme';
 
 const STORAGE_KEY = 'vbuilding.theme';
@@ -49,8 +49,7 @@ export function ThemeSettingsProvider({ children }) {
   /** Loads the preferences stored on the server for the signed-in user. */
   const reload = useCallback(async () => {
     try {
-      const { data } = await api.get('/api/app/user-preference');
-      apply(data, true);
+      apply(await userPreferencesApi.get(), true);
     } catch {
       // Not signed in yet, or the API is unreachable: keep the cached values.
     }
@@ -60,8 +59,7 @@ export function ThemeSettingsProvider({ children }) {
     async (next) => {
       setSaving(true);
       try {
-        const { data } = await api.put('/api/app/user-preference', next);
-        return apply(data, true);
+        return apply(await userPreferencesApi.save(next), true);
       } finally {
         setSaving(false);
       }
@@ -72,8 +70,7 @@ export function ThemeSettingsProvider({ children }) {
   const reset = useCallback(async () => {
     setSaving(true);
     try {
-      const { data } = await api.post('/api/app/user-preference/reset');
-      return apply(data, true);
+      return apply(await userPreferencesApi.reset(), true);
     } finally {
       setSaving(false);
     }
@@ -86,10 +83,23 @@ export function ThemeSettingsProvider({ children }) {
     [preferences, systemMode],
   );
 
+  /** Drops back to the defaults locally; used on sign-out so the next user starts clean. */
+  const resetToDefaults = useCallback(() => {
+    setPreferences(DEFAULT_PREFERENCES);
+    setSavedPreferences(DEFAULT_PREFERENCES);
+
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // Nothing to clean up when storage is unavailable.
+    }
+  }, []);
+
   const value = useMemo(
     () => ({
       preferences,
       savedPreferences,
+      resetToDefaults,
       setPreview: apply,
       save,
       reset,
@@ -97,7 +107,7 @@ export function ThemeSettingsProvider({ children }) {
       saving,
       mode: theme.palette.mode,
     }),
-    [preferences, savedPreferences, apply, save, reset, reload, saving, theme.palette.mode],
+    [preferences, savedPreferences, resetToDefaults, apply, save, reset, reload, saving, theme.palette.mode],
   );
 
   return (

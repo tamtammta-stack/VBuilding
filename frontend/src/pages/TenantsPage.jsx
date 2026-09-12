@@ -1,135 +1,163 @@
-import {
-  Alert,
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  Paper,
-  Stack,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  TextField,
-  Typography,
-} from '@mui/material';
+import { Button, Paper, Stack, TextField, Typography } from '@mui/material';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import api, { errorMessage } from '../api/client';
+import { tenantsApi } from '../api';
 import { P } from '../api/permissions';
+import DataTable from '../components/DataTable';
+import FormDialog from '../components/FormDialog';
+import NoticeBar from '../components/NoticeBar';
+import PageHeader from '../components/PageHeader';
+import StatusChip from '../components/StatusChip';
 import { useAuth } from '../context/AuthContext';
+import { useLookup, useNotice } from '../hooks';
+import AssignPlanDialog from './plans/AssignPlanDialog';
+import { useTenantPlans } from './plans/useTenantPlans';
 
-const emptyForm = { name: '', adminEmailAddress: '', adminPassword: '' };
+const EMPTY_FORM = { name: '', adminEmailAddress: '', adminPassword: '' };
 
-/** Backed by ABP's TenantManagement module: /api/multi-tenancy/tenants */
+/** A deployment has a handful of tenants, so the screen shows them all rather than paging. */
+const LIST_PARAMS = { MaxResultCount: 100 };
+
+/** The SaaS customers themselves, backed by ABP's TenantManagement module. */
 export default function TenantsPage() {
   const { t } = useTranslation();
   const { can } = useAuth();
+  const notice = useNotice();
+  const { run, showError } = notice;
 
-  const [tenants, setTenants] = useState([]);
-  const [error, setError] = useState('');
+  // `useLookup` has no reload of its own; bumping this token is how the list is asked again
+  // after a tenant has been created.
+  const [reloadToken, setReloadToken] = useState(0);
+  const list = useLookup(() => tenantsApi.list(LIST_PARAMS), [reloadToken]);
+
   const [form, setForm] = useState(null);
+  const [assignTarget, setAssignTarget] = useState(null);
 
-  function load() {
-    api
-      .get('/api/multi-tenancy/tenants', { params: { MaxResultCount: 100 } })
-      .then(({ data }) => setTenants(data.items ?? []))
-      .catch((e) => setError(errorMessage(e)));
-  }
+  const canAssignPlan = can(P.plans.assign);
 
-  useEffect(load, []);
+  // The assign dialog's picker is the catalogue, so it needs the catalogue permission — the plain
+  // Plans permission a tenant manager holds would only make the request come back 403.
+  const subscriptions = useTenantPlans({ notice, enabled: can(P.plans.viewCatalogue) });
 
-  async function create() {
-    try {
-      await api.post('/api/multi-tenancy/tenants', form);
+  useEffect(() => {
+    if (list.error) showError(list.error);
+  }, [list.error, showError]);
+
+  const set = (field) => (event) =>
+    setForm((current) => ({ ...current, [field]: event.target.value }));
+
+  async function handleCreate() {
+    if (await run(() => tenantsApi.create(form))) {
       setForm(null);
-      load();
-    } catch (e) {
-      setError(errorMessage(e));
+      setReloadToken((token) => token + 1);
     }
   }
 
+  async function handleAssign(draft) {
+    if (await subscriptions.assign(assignTarget.tenant.id, draft)) setAssignTarget(null);
+  }
+
+  const renderPlan = (tenant) => {
+    const subscription = subscriptions.subscriptionOf(tenant.id);
+    if (!subscription) return t('plans.noPlan');
+
+    return (
+      <StatusChip
+        label={subscription.planName}
+        color={subscription.isExpired ? 'error' : 'success'}
+      />
+    );
+  };
+
+  const columns = [
+    { key: 'name', label: t('tenants.name') },
+    { key: 'plan', label: t('plans.plan'), render: renderPlan },
+    {
+      // The identifier is what support asks for, and "Id" is the same word in every language.
+      key: 'id',
+      label: 'Id',
+      render: (tenant) => (
+        <Typography variant="caption" color="text.secondary">
+          {tenant.id}
+        </Typography>
+      ),
+    },
+    {
+      key: 'actions',
+      label: t('common.actions'),
+      align: 'right',
+      render: (tenant) =>
+        canAssignPlan && (
+          <Button
+            size="small"
+            onClick={() =>
+              setAssignTarget({ tenant, subscription: subscriptions.subscriptionOf(tenant.id) })
+            }
+          >
+            {t('plans.assign')}
+          </Button>
+        ),
+    },
+  ];
+
+  const addAction = can(P.tenants.create) && (
+    <Button variant="contained" onClick={() => setForm({ ...EMPTY_FORM })}>
+      {t('tenants.add')}
+    </Button>
+  );
+
   return (
     <Stack spacing={2}>
-      <Stack direction="row" alignItems="center" spacing={2}>
-        <Typography variant="h5" fontWeight={700} sx={{ flexGrow: 1 }}>
-          {t('tenants.title')}
-        </Typography>
-        {can(P.tenants.create) && (
-          <Button variant="contained" onClick={() => setForm({ ...emptyForm })}>
-            {t('tenants.add')}
-          </Button>
-        )}
-      </Stack>
+      <PageHeader title={t('tenants.title')} actions={addAction} />
 
-      {error && <Alert severity="error">{error}</Alert>}
+      <NoticeBar notice={notice.notice} onClose={notice.clear} />
 
-      <TableContainer component={Paper}>
-        <Table size="small">
-          <TableHead>
-            <TableRow>
-              <TableCell>{t('tenants.name')}</TableCell>
-              <TableCell>Id</TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {tenants.map((tenant) => (
-              <TableRow key={tenant.id} hover>
-                <TableCell>{tenant.name}</TableCell>
-                <TableCell>
-                  <Typography variant="caption" color="text.secondary">
-                    {tenant.id}
-                  </Typography>
-                </TableCell>
-              </TableRow>
-            ))}
-            {tenants.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={2} align="center">
-                  {t('common.noData')}
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </TableContainer>
+      <Paper>
+        <DataTable
+          columns={columns}
+          rows={list.options}
+          loading={list.loading || subscriptions.loading}
+          size="small"
+        />
+      </Paper>
 
-      <Dialog open={Boolean(form)} onClose={() => setForm(null)} fullWidth maxWidth="xs">
-        <DialogTitle>{t('tenants.add')}</DialogTitle>
-        <DialogContent>
-          <Stack spacing={2} sx={{ mt: 1 }}>
-            <TextField
-              label={t('tenants.name')}
-              helperText={t('tenants.nameHint')}
-              value={form?.name ?? ''}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
-              required
-            />
-            <TextField
-              label={t('tenants.adminEmail')}
-              value={form?.adminEmailAddress ?? ''}
-              onChange={(e) => setForm({ ...form, adminEmailAddress: e.target.value })}
-              required
-            />
-            <TextField
-              label={t('tenants.adminPassword')}
-              type="password"
-              value={form?.adminPassword ?? ''}
-              onChange={(e) => setForm({ ...form, adminPassword: e.target.value })}
-              required
-            />
-          </Stack>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setForm(null)}>{t('common.cancel')}</Button>
-          <Button variant="contained" onClick={create}>
-            {t('common.create')}
-          </Button>
-        </DialogActions>
-      </Dialog>
+      <AssignPlanDialog
+        open={Boolean(assignTarget)}
+        target={assignTarget}
+        plans={subscriptions.plans}
+        onClose={() => setAssignTarget(null)}
+        onSubmit={handleAssign}
+      />
+
+      <FormDialog
+        open={Boolean(form)}
+        title={t('tenants.add')}
+        onClose={() => setForm(null)}
+        onSubmit={handleCreate}
+        submitLabel={t('common.create')}
+        maxWidth="xs"
+      >
+        <TextField
+          label={t('tenants.name')}
+          helperText={t('tenants.nameHint')}
+          value={form?.name ?? ''}
+          onChange={set('name')}
+          required
+        />
+        <TextField
+          label={t('tenants.adminEmail')}
+          value={form?.adminEmailAddress ?? ''}
+          onChange={set('adminEmailAddress')}
+          required
+        />
+        <TextField
+          label={t('tenants.adminPassword')}
+          type="password"
+          value={form?.adminPassword ?? ''}
+          onChange={set('adminPassword')}
+          required
+        />
+      </FormDialog>
     </Stack>
   );
 }

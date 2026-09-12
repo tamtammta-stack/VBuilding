@@ -22,6 +22,11 @@ jobs:
         working-directory: backend
         run: dotnet restore VBuilding.sln
 
+      # Fails when the code does not match .editorconfig, so formatting never reaches review.
+      - name: Format check
+        working-directory: backend
+        run: dotnet format VBuilding.sln --verify-no-changes --no-restore
+
       - name: Build
         working-directory: backend
         run: dotnet build VBuilding.sln --configuration Release --no-restore
@@ -45,6 +50,14 @@ jobs:
       - name: Install
         working-directory: frontend
         run: npm install
+
+      - name: Lint
+        working-directory: frontend
+        run: npm run lint
+
+      - name: Format check
+        working-directory: frontend
+        run: npm run format:check
 
       - name: Build
         working-directory: frontend

@@ -54,8 +54,10 @@ public class InvoiceManager : DomainService
 
         var apartments = await _apartmentRepository.GetListAsync(a => a.BuildingId == building.Id);
 
+        // Cancelled invoices do not count as billed, so a wrongly issued period can be redone.
         var alreadyBilled = (await _invoiceRepository.GetListAsync(i =>
-                i.BuildingId == building.Id && i.PeriodYear == year && i.PeriodMonth == month))
+                i.BuildingId == building.Id && i.PeriodYear == year && i.PeriodMonth == month &&
+                i.Status != InvoiceStatus.Cancelled))
             .Select(i => i.ApartmentId)
             .ToHashSet();
 

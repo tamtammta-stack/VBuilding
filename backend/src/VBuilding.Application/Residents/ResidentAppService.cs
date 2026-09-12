@@ -113,6 +113,13 @@ public class ResidentAppService : VBuildingAppService
 
     /// <summary>
     /// Creates a resident-app login, assigns the "resident" role and forces a password change on first sign-in.
+    ///
+    /// No plan check sits here on purpose. The account this creates always holds the resident role
+    /// and nothing else, and the staff-account limit counts only accounts holding some other role
+    /// — a workspace is sold on the size of the team running it, not on the number of people
+    /// living in the building. Charging per resident would give a management board a reason to
+    /// keep residents off the system, which is the opposite of what the product is for. The
+    /// enforcement lives where non-resident accounts are actually born: accepting an invitation.
     /// </summary>
     [Authorize(VBuildingPermissions.Residents.ManageAccount)]
     public async Task<Guid> CreateAccountAsync(Guid id, CreateResidentAccountDto input)
@@ -126,8 +133,12 @@ public class ResidentAppService : VBuildingAppService
         {
             Name = resident.FullName
         };
+        // IdentityUser.PhoneNumber is limited to 16 characters, shorter than our own column.
         if (!resident.Phone.IsNullOrWhiteSpace())
-            user.SetPhoneNumber(resident.Phone!, confirmed: false);
+        {
+            var phone = resident.Phone!.Length > 16 ? resident.Phone![..16] : resident.Phone!;
+            user.SetPhoneNumber(phone, confirmed: false);
+        }
         user.SetShouldChangePasswordOnNextLogin(true);
 
         (await _userManager.CreateAsync(user, input.Password)).CheckErrors();

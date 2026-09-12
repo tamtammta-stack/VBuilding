@@ -6,6 +6,7 @@ namespace VBuilding;
 /// </summary>
 public static class VBuildingDomainErrorCodes
 {
+    public const string BuildingCodeAlreadyExists = "VBuilding:BuildingCodeAlreadyExists";
     public const string ApartmentCodeAlreadyExists = "VBuilding:ApartmentCodeAlreadyExists";
     public const string FloorLevelAlreadyExists = "VBuilding:FloorLevelAlreadyExists";
     public const string PlateNumberAlreadyExists = "VBuilding:PlateNumberAlreadyExists";
@@ -26,7 +27,36 @@ public static class VBuildingDomainErrorCodes
     public const string FeeTypeCodeAlreadyExists = "VBuilding:FeeTypeCodeAlreadyExists";
     public const string FeeTypeInUse = "VBuilding:FeeTypeInUse";
 
-    // Maintenance
-    public const string MaintenanceAlreadyClosed = "VBuilding:MaintenanceAlreadyClosed";
-    public const string MaintenanceNotAssigned = "VBuilding:MaintenanceNotAssigned";
+    // Cases
+    public const string CaseInvalidTransition = "VBuilding:CaseInvalidTransition";
+    public const string CaseAlreadyClosed = "VBuilding:CaseAlreadyClosed";
+    public const string CaseNotAssigned = "VBuilding:CaseNotAssigned";
+    public const string CaseEtaReasonRequired = "VBuilding:CaseEtaReasonRequired";
+    public const string CaseHandlingMethodRequired = "VBuilding:CaseHandlingMethodRequired";
+    public const string CaseFinalResultRequired = "VBuilding:CaseFinalResultRequired";
+    public const string CaseVerificationRequired = "VBuilding:CaseVerificationRequired";
+    public const string CaseUseOutcomeEndpoint = "VBuilding:CaseUseOutcomeEndpoint";
+    public const string IssueGroupInactive = "VBuilding:IssueGroupInactive";
+    public const string InvalidSlaMinutes = "VBuilding:InvalidSlaMinutes";
+    public const string IssueGroupCodeAlreadyExists = "VBuilding:IssueGroupCodeAlreadyExists";
+    public const string IssueGroupInUse = "VBuilding:IssueGroupInUse";
+    public const string AttachmentTooLarge = "VBuilding:AttachmentTooLarge";
+    public const string TooManyAttachments = "VBuilding:TooManyAttachments";
+    public const string UnsupportedAttachmentType = "VBuilding:UnsupportedAttachmentType";
+
+    // Plans and features
+    public const string PlanCodeAlreadyExists = "VBuilding:PlanCodeAlreadyExists";
+    public const string PlanInUse = "VBuilding:PlanInUse";
+    public const string CannotDeleteDefaultPlan = "VBuilding:CannotDeleteDefaultPlan";
+    public const string FeatureLimitReached = "VBuilding:FeatureLimitReached";
+    public const string FeatureNotAvailable = "VBuilding:FeatureNotAvailable";
+
+    // Invitations
+    public const string InvitationEmailAlreadyRegistered = "VBuilding:InvitationEmailAlreadyRegistered";
+    public const string InvitationAlreadySent = "VBuilding:InvitationAlreadySent";
+    public const string InvitationAlreadyAccepted = "VBuilding:InvitationAlreadyAccepted";
+    public const string InvitationNotPending = "VBuilding:InvitationNotPending";
+    public const string InvitationExpired = "VBuilding:InvitationExpired";
+    public const string InvitationInvalidToken = "VBuilding:InvitationInvalidToken";
+    public const string InvitationNoRecipients = "VBuilding:InvitationNoRecipients";
 }
