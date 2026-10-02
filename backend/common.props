@@ -12,4 +12,21 @@
     <AbpVersion>10.5.0</AbpVersion>
   </PropertyGroup>
 
+  <ItemGroup>
+    <!--
+      AutoMapper 14.0.0 carries GHSA-rvv3-g6hj-g44x (uncontrolled recursion, denial of service).
+      Suppressed rather than fixed, deliberately, for two reasons.
+
+      There is no fix on the 14.x line: the maintainer patched only 15.x and 16.x, which moved to a
+      commercial licence, and ABP 10.5 depends on 14.0.0. Upgrading is a purchasing decision, not a
+      build setting.
+
+      The exposure is also not ours. The overflow needs a type that nests inside itself some
+      twenty-five thousand levels deep before the stack gives out; every DTO in this solution is a
+      flat projection built by a query. Revisit when ABP moves to a patched line, or if the mapping
+      profile ever gains a self-referencing graph.
+    -->
+    <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-rvv3-g6hj-g44x" />
+  </ItemGroup>
+
 </Project>

@@ -23,6 +23,15 @@
     <PackageReference Include="Volo.Abp.BlobStoring" Version="$(AbpVersion)" />
     <PackageReference Include="Volo.Abp.BlobStoring.FileSystem" Version="$(AbpVersion)" />
     <PackageReference Include="ClosedXML" Version="0.104.1" />
+
+    <!--
+      Transitive pin, not a dependency we use directly. ClosedXML asks for System.IO.Packaging
+      8.0.0, which carries GHSA-f32c-w444-8ppv and GHSA-qj66-m88j-hmgj — a malformed package can
+      drive an algorithmically expensive path and hang the request. Both are fixed in 8.0.1, and
+      this project is where the Excel import reads files a tenant uploaded, so it is exactly the
+      path that matters. Remove once ClosedXML's own dependency moves past 8.0.0.
+    -->
+    <PackageReference Include="System.IO.Packaging" Version="8.0.1" />
   </ItemGroup>
 
 </Project>

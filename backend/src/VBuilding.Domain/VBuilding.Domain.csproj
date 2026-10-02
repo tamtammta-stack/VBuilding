@@ -24,6 +24,15 @@
     <PackageReference Include="Volo.Abp.SettingManagement.Domain" Version="$(AbpVersion)" />
     <!-- IEmailSender + the SMTP implementation used to deliver invitation emails. -->
     <PackageReference Include="Volo.Abp.Emailing" Version="$(AbpVersion)" />
+
+    <!--
+      Transitive pin, not a dependency we use directly. ABP's text templating pulls Scriban in, and
+      the version it asks for (7.2.1) carries GHSA-7jvp-hj45-2f2m: a template can write to arbitrary
+      CLR properties, including private and init-only setters. 7.2.2 is the fix. Declaring it here
+      lifts the whole solution, because every other project references this one.
+      Remove once ABP's own dependency moves past 7.2.1.
+    -->
+    <PackageReference Include="Scriban" Version="7.2.2" />
   </ItemGroup>
 
 </Project>

@@ -168,11 +168,13 @@ public class DemoCaseSeeder : ITransientDependency
             group.CaseType, group, context.Building.Id, context.ActorUserId,
             sample.LocationText, sample.Content, reportedAt)
         {
-            FloorId = apartment?.FloorId,
-            LocationApartmentId = apartment?.Id,
             // Back-dated so the yearly report and the SLA figures have real history to work with.
             CreationTime = reportedAt
         };
+
+        // Location goes through the aggregate: both fields have private setters, because moving a
+        // case is an act the timeline is supposed to see.
+        subject.SetLocation(apartment?.FloorId, apartment?.Id);
 
         // The admin account stands in for the reporter too: it is the only real login a fresh
         // installation has, which keeps "cases I raised" from being empty on the first visit.
