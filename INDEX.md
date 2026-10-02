@@ -40,10 +40,11 @@ VBuilding/
 └─ frontend/
    ├─ package.json, package-lock.json, vite.config.js, index.html
    ├─ eslint.config.js, .prettierrc.json, .prettierignore
+   ├─ scripts/generate-api-types.mjs   npm run gen:api → src/api/schema.d.ts
    ├─ Dockerfile, .dockerignore, nginx.conf
    ├─ .env.example        (.env là file local, đã gitignore)
    └─ src/
-      ├─ api/         client.js + enums/permissions + resources/*  (barrel: index.js)
+      ├─ api/         client.js + enums/permissions + resources/*  (barrel: index.js) + schema.d.ts (sinh tự động)
       ├─ components/  15 component dùng chung
       ├─ context/     AuthContext
       ├─ hooks/       usePagedList, useLookup, useNotice, useConfirm
@@ -389,6 +390,7 @@ Không có interface `I*AppService`; ABP sinh REST theo `/api/app/{service}/{met
 | `.env.example` | Mẫu cho `VITE_API_URL` — biến môi trường duy nhất (`.env` thật là file local, đã gitignore) |
 | `Dockerfile`, `.dockerignore`, `nginx.conf` | Build image và phục vụ static bundle |
 | `eslint.config.js`, `.prettierrc.json`, `.prettierignore` | Lint + format |
+| `scripts/generate-api-types.mjs` | `npm run gen:api`: đọc OpenAPI của API đang chạy (mặc định `http://localhost:5001/swagger/v1/swagger.json`, ghi đè bằng `OPENAPI_URL`) qua `openapi-typescript`, ghi ra `src/api/schema.d.ts` |
 
 ### `src/api`
 
@@ -397,6 +399,7 @@ Không có interface `I*AppService`; ABP sinh REST theo `/api/app/{service}/{met
 | `api/client.js` | ⭐ Instance axios đang được mọi page dùng. baseURL `VITE_API_URL \|\| https://localhost:44300`; interceptor gắn `Bearer` + `Accept-Language`; xử lý 401 → refresh (gộp request song song vào 1 promise) → replay, thất bại thì `clearAuth()` + về `/login`. **Default export**: `api`. **Named export**: `STORAGE_KEY='vbuilding.auth'`, `loadAuth`, `saveAuth`, `clearAuth`, `errorMessage`, `paging`. (`api/index.js` re-export `api` thành named — dễ nhầm) |
 | `api/permissions.js` | Object `P` — tên permission backend (`VBuilding.*`, `AbpIdentity.*`, `AbpTenantManagement.*`) |
 | `api/enums.js` | Mảng giá trị enum mirror backend, map màu, `enumOptions(t, group, values)`, `formatCurrency`, `formatCompact`, `formatDate`, `formatDateTime` |
+| `api/schema.d.ts` | Type sinh tự động từ Swagger — **không sửa tay**, chạy lại `npm run gen:api` sau khi đổi DTO/endpoint. Chỉ có type, không có code runtime; resource dùng qua JSDoc `import('../schema').components['schemas']` (ví dụ `casesApi.get`, `casesApi.setEta`) |
 | `api/index.js` | 🆕 Barrel export cho tầng API (client + toàn bộ `resources/*`) |
 | `api/resources/httpHelpers.js` | 🆕 `body`, `items`, `queryParams`, `saveBlob`, `rethrowBlobError` |
 | `api/resources/account.js` | 🆕 `authApi` (login, me), `userPreferencesApi` (get/save/reset) |

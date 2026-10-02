@@ -81,5 +81,12 @@ export default [
     rules: { 'max-lines': 'off' },
   },
 
+  // Build scripts run under Node, not in the browser, and report progress on the console.
+  {
+    files: ['scripts/**/*.mjs'],
+    languageOptions: { globals: { ...globals.node } },
+    rules: { 'no-console': 'off' },
+  },
+
   prettier,
 ];
