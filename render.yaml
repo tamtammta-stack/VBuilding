@@ -1,0 +1,51 @@
+# Render Blueprint for a free trial deploy: API on a free Docker web service, the admin web
+# as a free static site, database on Azure SQL (free offer). See DEPLOY.md, option D.
+#
+# Values marked `sync: false` are asked for once in the Render dashboard when the Blueprint
+# is applied; they are never committed. Both service URLs are only known after the first
+# apply, so fill them in then and redeploy.
+services:
+  - type: web
+    name: vbuilding-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerContext: ./backend
+    dockerfilePath: ./backend/Dockerfile
+    autoDeploy: true
+    envVars:
+      - key: PORT
+        value: "8080"
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: Jwt__Key
+        generateValue: true
+      - key: ConnectionStrings__Default
+        sync: false
+      - key: App__SelfUrl
+        sync: false
+      - key: App__CorsOrigins
+        sync: false
+      - key: Settings__VBuilding.Invitations.ClientUrl
+        sync: false
+
+  - type: web
+    name: vbuilding-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    autoDeploy: true
+    envVars:
+      # Baked into the bundle at build time: changing it needs a redeploy, not a restart.
+      - key: VITE_API_URL
+        sync: false
+    headers:
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+    routes:
+      # SPA fallback so react-router handles deep links.
+      - type: rewrite
+        source: /*
+        destination: /index.html

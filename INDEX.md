@@ -27,6 +27,8 @@ Cập nhật lần cuối: 2026-09-01 · Backend ABP 10.5 / .NET 10 · Frontend 
 ```
 VBuilding/
 ├─ CLAUDE.md, INDEX.md, README.md, DEPLOY.md, .gitignore
+├─ docker-compose.yml, .env.example   stack một máy (VPS)
+├─ render.yaml         Render Blueprint — bản deploy thử free (DEPLOY.md mục D)
 ├─ .github/workflows/   ci.yml, cd.yml, release.yml
 ├─ backend/
 │  ├─ VBuilding.sln, common.props, Dockerfile, .dockerignore, NuGet.Config, .editorconfig

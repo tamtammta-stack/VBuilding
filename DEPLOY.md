@@ -145,6 +145,38 @@ Then enable **Option B** in `cd.yml`.
 
 Point the service at `backend/Dockerfile` with target `api`, set the same environment variables, and attach an external SQL Server (Azure SQL works). Deploy the frontend as a second service from `frontend/Dockerfile`. Run the migrator as a one-off job before the first API start.
 
+### Option D — Free trial (Render + Azure SQL free offer)
+
+For seeing the app on the web at $0, not for customers. Everything sleeps when idle: the first request after a quiet spell can take 1–2 minutes (API wake-up, then database resume) and the very first login may time out once.
+
+| Piece | Where | Limit that matters |
+|---|---|---|
+| database | Azure SQL, **free offer** (General Purpose serverless) | 100,000 vCore-seconds + 32 GB per month; pick *auto-pause until next month* when the allowance runs out, so it never bills |
+| `api` | Render free web service (Docker), region Singapore | 512 MB RAM, sleeps after 15 min idle |
+| `web` | Render free static site | — |
+
+1. **Azure SQL.** Create a database with the free offer applied, region Southeast Asia, SQL authentication. Under *Networking*, add your own IP (for the migrator) and the outbound IPs Render lists for the `vbuilding-api` service (*Connect → Outbound*).
+2. **Render.** *New → Blueprint*, pick this repo. `render.yaml` creates `vbuilding-api` and `vbuilding-web`; `Jwt__Key` is generated. Fill the prompted values:
+
+   | Key | Value |
+   |---|---|
+   | `ConnectionStrings__Default` | `Server=tcp:<server>.database.windows.net,1433;Initial Catalog=VBuilding;User ID=<user>;Password=<pass>;Encrypt=True;TrustServerCertificate=False;Connection Timeout=60;` |
+   | `App__SelfUrl` | `https://vbuilding-api.onrender.com` |
+   | `App__CorsOrigins`, `Settings__VBuilding.Invitations.ClientUrl` | `https://vbuilding-web.onrender.com` |
+   | `VITE_API_URL` (on `vbuilding-web`) | `https://vbuilding-api.onrender.com` |
+
+   If Render appends a suffix to a service name, use the URLs it actually shows and redeploy both services.
+3. **Migrate + seed**, once, from your machine:
+
+   ```powershell
+   $env:ConnectionStrings__Default = "<same connection string>"
+   dotnet run --project backend\src\VBuilding.DbMigrator
+   ```
+
+4. Open the web URL, log in as `admin` / `1q2w3E*`, change the password.
+
+Invitation e-mail will most likely not go out: free tiers commonly block outbound SMTP. Create users directly from the Users screen while trialling.
+
 ---
 
 ## 5. Deploy checklist
