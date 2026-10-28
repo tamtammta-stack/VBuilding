@@ -75,7 +75,9 @@
     "confirmPassword": "Xác nhận mật khẩu mới",
     "passwordMismatch": "Xác nhận mật khẩu không khớp.",
     "passwordChanged": "Đổi mật khẩu thành công.",
-    "update": "Cập nhật"
+    "update": "Cập nhật",
+    "showPassword": "Hiện mật khẩu",
+    "hidePassword": "Ẩn mật khẩu"
   },
   "dashboard": {
     "greeting": "Xin chào, {{name}}",
@@ -125,7 +127,9 @@
     "confirmBulkDelete": "Xóa {{count}} tài khoản đã chọn?",
     "bulkDone": "Đã cập nhật {{count}} tài khoản.",
     "bulkPartial": "Một số tài khoản không cập nhật được: {{list}}",
-    "bulkSkippedSelf": "Không có gì để làm — bạn không thể áp dụng thao tác này cho chính mình."
+    "bulkSkippedSelf": "Không có gì để làm — bạn không thể áp dụng thao tác này cho chính mình.",
+    "phoneHint": "Không bắt buộc. Nhập số trong nước, ví dụ 0912345678.",
+    "created": "Đã tạo tài khoản {{name}}."
   },
   "roles": {
     "title": "Vai trò & phân quyền",
@@ -184,6 +188,13 @@
     "fromRole": "Được cấp qua vai trò \"{{role}}\"",
     "lockedHint": "Quyền này đến từ vai trò. Muốn bỏ thì phải sửa vai trò.",
     "saved": "Đã lưu phân quyền."
+  },
+  "roleNames": {
+    "admin": "Quản trị hệ thống",
+    "manager": "Trưởng Ban quản lý",
+    "board": "Ban quản trị",
+    "staff": "Nhân viên Ban quản lý",
+    "resident": "Cư dân / Chủ hộ"
   },
   "roleDescriptions": {
     "admin": "Toàn quyền với mọi chức năng và cấu hình.",
@@ -251,7 +262,7 @@
     "importExcel": "Nhập Excel",
     "generate": "Sinh tầng/căn hàng loạt",
     "code": "Mã căn",
-    "floor": "Tầng",
+    "floor": "Vị trí",
     "area": "Diện tích",
     "bedrooms": "PN",
     "primaryContact": "Liên hệ chính",
@@ -443,7 +454,7 @@
     "caseType": {
       "0": "Phản ánh",
       "1": "Sự cố",
-      "2": "Yêu cầu"
+      "2": "Đề nghị"
     },
     "casePriority": {
       "0": "Bình thường",

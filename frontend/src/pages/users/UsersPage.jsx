@@ -12,6 +12,7 @@ import PageHeader from '../../components/PageHeader';
 import SearchField from '../../components/SearchField';
 import { useAuth } from '../../context/AuthContext';
 import { useConfirm, useLookup, useNotice } from '../../hooks';
+import { sortRoles } from '../../utils/roles';
 import { DIALOG } from './dialogKinds';
 import InvitationTable from './InvitationTable';
 import { useInvitationList } from './useInvitationList';
@@ -54,7 +55,11 @@ export default function UsersPage() {
     enabled: canSeeInvitations && tab === TAB.invitations,
   });
 
-  const { options: roles } = useLookup(() => rolesApi.all(), [], can(P.roles.view));
+  const { options: roles } = useLookup(
+    async () => sortRoles(await rolesApi.all()),
+    [],
+    can(P.roles.view),
+  );
   const { options: buildings } = useLookup(
     () => buildingsApi.options({ MaxResultCount: BUILDING_OPTION_LIMIT }),
     [],

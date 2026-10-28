@@ -75,7 +75,9 @@
     "confirmPassword": "Confirm new password",
     "passwordMismatch": "Password confirmation does not match.",
     "passwordChanged": "Password changed successfully.",
-    "update": "Update"
+    "update": "Update",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password"
   },
   "dashboard": {
     "greeting": "Hello, {{name}}",
@@ -125,7 +127,9 @@
     "confirmBulkDelete": "Delete {{count}} selected account(s)?",
     "bulkDone": "{{count}} account(s) updated.",
     "bulkPartial": "Some accounts could not be updated: {{list}}",
-    "bulkSkippedSelf": "Nothing to do — you cannot apply this to your own account."
+    "bulkSkippedSelf": "Nothing to do — you cannot apply this to your own account.",
+    "phoneHint": "Optional. Enter the local number, e.g. 0912345678.",
+    "created": "Account {{name}} has been created."
   },
   "roles": {
     "title": "Roles & permissions",
@@ -184,6 +188,13 @@
     "fromRole": "Granted by role \"{{role}}\"",
     "lockedHint": "This permission comes from a role. Change the role to remove it.",
     "saved": "Permissions saved."
+  },
+  "roleNames": {
+    "admin": "System administrator",
+    "manager": "Head of management",
+    "board": "Owners' board",
+    "staff": "Management staff",
+    "resident": "Resident / Owner"
   },
   "roleDescriptions": {
     "admin": "Full access to every feature and setting.",
@@ -251,7 +262,7 @@
     "importExcel": "Import Excel",
     "generate": "Bulk create floors/apartments",
     "code": "Code",
-    "floor": "Floor",
+    "floor": "Location",
     "area": "Area",
     "bedrooms": "BR",
     "primaryContact": "Primary contact",

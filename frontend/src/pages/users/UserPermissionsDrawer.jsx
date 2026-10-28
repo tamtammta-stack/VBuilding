@@ -14,6 +14,7 @@ import {
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import UserAvatar from '../../components/UserAvatar';
+import { roleLabel, sortRoleNames } from '../../utils/roles';
 import PermissionGroupList from './PermissionGroupList';
 import PermissionQuickActions from './PermissionQuickActions';
 import { useUserPermissions } from './useUserPermissions';
@@ -79,8 +80,14 @@ export default function UserPermissionsDrawer({
                 {user?.email}
               </Typography>
               <Stack direction="row" spacing={0.5} sx={{ mt: 0.5 }} flexWrap="wrap" useFlexGap>
-                {(user?.roleNames ?? []).map((role) => (
-                  <Chip key={role} label={role} size="small" color="primary" variant="outlined" />
+                {sortRoleNames(user?.roleNames ?? []).map((role) => (
+                  <Chip
+                    key={role}
+                    label={roleLabel(t, role)}
+                    size="small"
+                    color="primary"
+                    variant="outlined"
+                  />
                 ))}
               </Stack>
             </Box>

@@ -151,6 +151,7 @@ Bỏ qua khi tìm kiếm: `backend/**/bin`, `backend/**/obj`, `frontend/node_mod
 | `Imports/Dtos/ImportResultDto.cs` | `ImportRowErrorDto`, `ImportResultDto` |
 | `Reports/ReportAppService.cs` | `GetOverviewAsync` + `BuildExcelAsync` (workbook 3 sheet) |
 | `Reports/Dtos/ReportDtos.cs` | `ReportFilterDto`, `MonthlyRevenueDto`, `RevenueByFeeTypeDto`, `BuildingRevenueDto`, `MaintenanceReportDto`, `ReportOverviewDto` |
+| `Cases/IssueGroupNameLocalizer.cs` | Dịch tên nhóm vấn đề có sẵn theo ngôn ngữ người xem (key `IssueGroup:{Code}`); tên đã được BQL đổi thì giữ nguyên. Dùng trong `CaseDtoMapper` và `IssueGroupAppService` |
 | `Preferences/UserPreferenceAppService.cs` | Đọc/ghi/reset tuỳ chọn giao diện của user hiện tại |
 | `Preferences/Dtos/UserPreferenceDto.cs` | DTO tuỳ chọn UI có DataAnnotations |
 | `Plans/PlanAppService.cs` | CRUD gói dịch vụ (host), danh sách đăng ký, gán gói, `GetMyUsageAsync` cho tenant. `GetListAsync`/`GetAsync` nằm sau `Plans.ViewCatalogue` (host-only) |
@@ -436,7 +437,8 @@ Không có interface `I*AppService`; ABP sinh REST theo `/api/app/{service}/{met
 | `InviteUsersDialog.jsx` | `open`, `onClose`, `onInvited`, `roles`, `buildings` | ⭐ Mời user 2 bước (email/CSV → role, toà, hạn) |
 | `UserPermissionsDrawer.jsx` | `open`, `user`, `onClose(changed)`, `users`, `editable` | ⭐ Sửa grant cấp user; quyền kế thừa từ role bị khoá |
 | `DataTable.jsx` | `columns`, `rows`, `getRowKey`, `loading`, `pagination`, `emptyMessage`, `size`, `isRowSelected`, `onRowClick` | 🆕 Bảng list chuẩn |
-| `FormDialog.jsx` | `open`, `title`, `onClose`, `onSubmit`, `submitLabel`, `submitting`, `submitDisabled`, `maxWidth` | 🆕 Khung dialog form |
+| `FormDialog.jsx` | `open`, `title`, `onClose`, `onSubmit`, `submitLabel`, `submitting`, `submitDisabled`, `maxWidth`, `error` | 🆕 Khung dialog form; `error` hiện ngay trong dialog |
+| `PasswordField.jsx` | mọi prop của `TextField` | Ô mật khẩu có nút con mắt hiện/ẩn |
 | `ConfirmDialog.jsx` | `open`, `title`, `message`, `confirmLabel`, `destructive=false`, `onConfirm`, `onCancel` | 🆕 Dialog xác nhận, đi kèm `hooks/useConfirm.js` |
 | `NoticeBar.jsx` | `notice`, `onClose` | 🆕 Alert render từ `useNotice` |
 | `SearchField.jsx` | `value`, `onChange`, `onSubmit`, `placeholder`, `sx` | 🆕 Ô tìm kiếm Enter-to-submit |
@@ -451,6 +453,7 @@ Không có interface `I*AppService`; ABP sinh REST theo `/api/app/{service}/{met
 | `hooks/useNotice.js` | Banner thông báo + `run(action, {success})` | chưa ai |
 | `hooks/useConfirm.js` | Xác nhận hành động, dùng với `ConfirmDialog` | chưa ai |
 | `utils/format.js` | `formatDate/DateTime/Currency/Number/Percent`, `toDateInput`, `fromDateInput` (xử lý UTC không offset) | `pages/fees/*` (5 file) |
+| `utils/roles.js` | `sortRoles`, `sortRoleNames` (admin → manager → board → staff → resident, role tự tạo xếp sau theo ABC), `roleLabel(t, name)` đọc `roleNames.*` | `pages/users/*`, `pages/roles/*`, `pages/invitations/AcceptInviteForm.jsx` |
 
 ### `src/context`, `src/theme`, `src/i18n`
 

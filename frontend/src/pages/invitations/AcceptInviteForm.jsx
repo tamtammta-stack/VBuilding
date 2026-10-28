@@ -1,5 +1,6 @@
 import { Alert, Button, Chip, Divider, Stack, TextField, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
+import { roleLabel, sortRoleNames } from '../../utils/roles';
 
 /** The sign-up form of an invitation that was read successfully. */
 export default function AcceptInviteForm({ accept }) {
@@ -21,8 +22,8 @@ export default function AcceptInviteForm({ accept }) {
         {invitation.tenantName && (
           <Chip size="small" color="primary" label={invitation.tenantName} />
         )}
-        {invitation.roleNames.map((role) => (
-          <Chip key={role} size="small" variant="outlined" label={role} />
+        {sortRoleNames(invitation.roleNames).map((role) => (
+          <Chip key={role} size="small" variant="outlined" label={roleLabel(t, role)} />
         ))}
       </Stack>
 

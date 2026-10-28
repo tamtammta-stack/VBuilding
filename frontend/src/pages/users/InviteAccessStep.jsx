@@ -1,6 +1,7 @@
 import { Box, Divider, MenuItem, Paper, Radio, Stack, TextField, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import { useTranslation } from 'react-i18next';
+import { roleLabel } from '../../utils/roles';
 
 /** Second step of the invite wizard: what the invited people get once they accept. */
 export default function InviteAccessStep({ invite, roles, buildings }) {
@@ -79,7 +80,7 @@ function RoleCard({ role, selected, onSelect }) {
       <Radio size="small" checked={selected} sx={{ p: 0, mt: 0.25 }} />
       <Box>
         <Typography variant="body2" fontWeight={600}>
-          {role.name}
+          {roleLabel(t, role.name)}
         </Typography>
         <Typography variant="caption" color="text.secondary">
           {t(`roleDescriptions.${role.name}`, { defaultValue: t('invitations.customRole') })}

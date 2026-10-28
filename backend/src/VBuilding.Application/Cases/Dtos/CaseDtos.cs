@@ -17,6 +17,7 @@ public class CaseListDto : EntityDto<Guid>
     public CasePriority Priority { get; set; }
 
     public Guid IssueGroupId { get; set; }
+    public string IssueGroupCode { get; set; } = default!;
     public string IssueGroupName { get; set; } = default!;
     public HandlingDepartment? Department { get; set; }
 

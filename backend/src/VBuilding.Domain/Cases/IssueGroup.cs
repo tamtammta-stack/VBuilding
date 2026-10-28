@@ -13,6 +13,9 @@ namespace VBuilding.Cases;
 /// </summary>
 public class IssueGroup : FullAuditedAggregateRoot<Guid>, IMultiTenant
 {
+    /// <summary>Localization keys of the built-in groups are this prefix followed by the code.</summary>
+    public const string LocalizationPrefix = "IssueGroup:";
+
     public Guid? TenantId { get; set; }
 
     public string Code { get; private set; }

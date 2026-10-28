@@ -1,5 +1,6 @@
 import { Checkbox, Chip, Stack, TableCell, TableRow, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
+import { roleLabel } from '../../utils/roles';
 
 const FROZEN_CELL_SX = {
   pl: 6,
@@ -21,7 +22,7 @@ export default function MatrixRoleRow({ feature, role, matrix, editable }) {
     <TableRow hover>
       <TableCell sx={FROZEN_CELL_SX}>
         <Stack direction="row" spacing={1} alignItems="center">
-          <Typography variant="body2">{role.name}</Typography>
+          <Typography variant="body2">{roleLabel(t, role.name)}</Typography>
           {role.isDefault && (
             <Chip
               label={t('roles.default')}

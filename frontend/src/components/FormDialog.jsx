@@ -1,4 +1,5 @@
 import {
+  Alert,
   Button,
   Dialog,
   DialogActions,
@@ -14,6 +15,8 @@ import { useTranslation } from 'react-i18next';
  *
  * Submitting is wired to a real `<form>`, so Enter works and the browser applies `required`
  * before `onSubmit` ever runs.
+ *
+ * `error` is shown inside the dialog rather than on the page banner, which the backdrop covers.
  */
 export default function FormDialog({
   open,
@@ -24,6 +27,7 @@ export default function FormDialog({
   submitting = false,
   submitDisabled = false,
   maxWidth = 'sm',
+  error = null,
   children,
 }) {
   const { t } = useTranslation();
@@ -40,6 +44,7 @@ export default function FormDialog({
 
         <DialogContent>
           <Stack spacing={2} sx={{ mt: 1 }}>
+            {error && <Alert severity="error">{error}</Alert>}
             {children}
           </Stack>
         </DialogContent>

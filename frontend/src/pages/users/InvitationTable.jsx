@@ -9,6 +9,7 @@ import StatusPill from '../../components/StatusPill';
 import UserAvatar from '../../components/UserAvatar';
 import { useAuth } from '../../context/AuthContext';
 import { formatDate } from '../../utils/format';
+import { roleLabel, sortRoleNames } from '../../utils/roles';
 
 const STATUS_COLOR = {
   pending: 'info',
@@ -65,8 +66,8 @@ export default function InvitationTable({ invitations, pagination }) {
       label: t('users.roles'),
       render: (invitation) => (
         <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap>
-          {invitation.roleNames.map((role) => (
-            <Chip key={role} label={role} size="small" variant="outlined" />
+          {sortRoleNames(invitation.roleNames).map((role) => (
+            <Chip key={role} label={roleLabel(t, role)} size="small" variant="outlined" />
           ))}
         </Stack>
       ),
