@@ -26,6 +26,7 @@ public class CaseDtoMapper : ITransientDependency
     private readonly IRepository<IdentityUser, Guid> _userRepository;
     private readonly IAuthorizationService _authorizationService;
     private readonly ICurrentUser _currentUser;
+    private readonly IssueGroupNameLocalizer _issueGroupNames;
 
     /// <summary>Resolved once per request; the two permission checks behind it never change mid-call.</summary>
     private ReporterAccess? _reporterAccess;
@@ -37,7 +38,8 @@ public class CaseDtoMapper : ITransientDependency
         IRepository<CaseTimelineEntry, Guid> timelineRepository,
         IRepository<IdentityUser, Guid> userRepository,
         IAuthorizationService authorizationService,
-        ICurrentUser currentUser)
+        ICurrentUser currentUser,
+        IssueGroupNameLocalizer issueGroupNames)
     {
         _noteRepository = noteRepository;
         _attachmentRepository = attachmentRepository;
@@ -46,16 +48,23 @@ public class CaseDtoMapper : ITransientDependency
         _userRepository = userRepository;
         _authorizationService = authorizationService;
         _currentUser = currentUser;
+        _issueGroupNames = issueGroupNames;
     }
 
     /// <summary>
-    /// Fills the three computed flags and removes the reporter's identity where it is not allowed.
+    /// Fills the three computed flags, translates the issue group and removes the reporter's
+    /// identity where it is not allowed.
     /// Always call this on rows that came out of <see cref="CaseQueryBuilder"/>, because the
     /// projection deliberately leaves both jobs undone.
     /// </summary>
     public async Task<List<CaseListDto>> PrepareAsync(List<CaseListDto> rows)
     {
         ApplyComputedFlags(rows);
+
+        foreach (var row in rows)
+        {
+            row.IssueGroupName = _issueGroupNames.Localize(row.IssueGroupCode, row.IssueGroupName);
+        }
 
         var access = await ReporterAccessAsync();
 

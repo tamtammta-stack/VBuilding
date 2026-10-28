@@ -82,10 +82,12 @@ export function useUserList({ notice, confirm, enabled }) {
 
   const isAllSelected = items.length > 0 && selectedIds.length === items.length;
 
+  /** Rejects on failure instead of using the banner: the dialog shows the error itself. */
   async function create(form) {
-    const done = await notice.run(() => usersApi.create(form));
-    if (done) reload();
-    return done;
+    notice.clear();
+    await usersApi.create(form);
+    notice.showSuccess(t('users.created', { name: form.userName }));
+    reload();
   }
 
   /** The dialog opens on the server's answer, so it never shows a stale set of roles. */
@@ -105,13 +107,13 @@ export function useUserList({ notice, confirm, enabled }) {
     return done;
   }
 
+  /** Rejects on failure, like `create`. */
   async function resetPassword(user, newPassword) {
-    const done = await notice.run(() => usersApi.patch(user, { password: newPassword }), {
-      success: t('users.passwordReset'),
-    });
+    notice.clear();
+    await usersApi.patch(user, { password: newPassword });
+    notice.showSuccess(t('users.passwordReset'));
     // Reload so the row carries the new concurrency stamp; without it a second edit fails.
-    if (done) reload();
-    return done;
+    reload();
   }
 
   async function toggleActive(user) {

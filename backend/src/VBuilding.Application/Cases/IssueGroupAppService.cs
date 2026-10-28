@@ -20,13 +20,16 @@ public class IssueGroupAppService : VBuildingAppService
 {
     private readonly IRepository<IssueGroup, Guid> _issueGroupRepository;
     private readonly IRepository<Case, Guid> _caseRepository;
+    private readonly IssueGroupNameLocalizer _issueGroupNames;
 
     public IssueGroupAppService(
         IRepository<IssueGroup, Guid> issueGroupRepository,
-        IRepository<Case, Guid> caseRepository)
+        IRepository<Case, Guid> caseRepository,
+        IssueGroupNameLocalizer issueGroupNames)
     {
         _issueGroupRepository = issueGroupRepository;
         _caseRepository = caseRepository;
+        _issueGroupNames = issueGroupNames;
     }
 
     public async Task<PagedResultDto<IssueGroupDto>> GetListAsync(GetIssueGroupListInput input)
@@ -40,7 +43,9 @@ public class IssueGroupAppService : VBuildingAppService
         if (!input.Filter.IsNullOrWhiteSpace())
         {
             var filter = input.Filter!.Trim();
-            groups = groups.Where(g => g.Code.Contains(filter) || g.Name.Contains(filter));
+            var translatedCodes = _issueGroupNames.CodesMatching(filter);
+            groups = groups.Where(g =>
+                g.Code.Contains(filter) || g.Name.Contains(filter) || translatedCodes.Contains(g.Code));
         }
 
         var totalCount = await AsyncExecuter.CountAsync(groups);
@@ -65,7 +70,10 @@ public class IssueGroupAppService : VBuildingAppService
                 CaseCount = cases.Count(c => c.IssueGroupId == g.Id)
             });
 
-        return new PagedResultDto<IssueGroupDto>(totalCount, await AsyncExecuter.ToListAsync(query));
+        var items = await AsyncExecuter.ToListAsync(query);
+        items.ForEach(item => item.Name = _issueGroupNames.Localize(item.Code, item.Name));
+
+        return new PagedResultDto<IssueGroupDto>(totalCount, items);
     }
 
     /// <summary>Active groups in picker order; this is what the create-case form is built from.</summary>
@@ -86,7 +94,10 @@ public class IssueGroupAppService : VBuildingAppService
                 IsEmergencyByDefault = g.IsEmergencyByDefault
             });
 
-        return new ListResultDto<IssueGroupLookupDto>(await AsyncExecuter.ToListAsync(query));
+        var items = await AsyncExecuter.ToListAsync(query);
+        items.ForEach(item => item.Name = _issueGroupNames.Localize(item.Code, item.Name));
+
+        return new ListResultDto<IssueGroupLookupDto>(items);
     }
 
     [Authorize(VBuildingPermissions.IssueGroups.Create)]
@@ -151,12 +162,12 @@ public class IssueGroupAppService : VBuildingAppService
         group.DisplayOrder = input.DisplayOrder;
     }
 
-    private static IssueGroupDto ToDto(IssueGroup group, int caseCount) =>
+    private IssueGroupDto ToDto(IssueGroup group, int caseCount) =>
         new()
         {
             Id = group.Id,
             Code = group.Code,
-            Name = group.Name,
+            Name = _issueGroupNames.Localize(group.Code, group.Name),
             CaseType = group.CaseType,
             DefaultDepartment = group.DefaultDepartment,
             SlaMinutes = group.SlaMinutes,

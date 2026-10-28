@@ -84,7 +84,7 @@ public class IssueGroupSeeder : ITransientDependency
 
     private IssueGroup Build(IssueGroupDefinition definition, int order) =>
         new(_guidGenerator.Create(), _currentTenant.Id, definition.Code,
-            _localizer[$"IssueGroup:{definition.Code}"], definition.CaseType,
+            _localizer[IssueGroup.LocalizationPrefix + definition.Code], definition.CaseType,
             definition.Department, definition.SlaMinutes)
         {
             // A group that always means danger starts at the top priority, so the reporter does

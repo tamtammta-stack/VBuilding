@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { permissionGrantsApi, rolesApi } from '../../api';
+import { sortRoles } from '../../utils/roles';
 import {
   actionColumnsOf,
   applyToEveryRole,
@@ -28,7 +29,7 @@ function settledGroups(response) {
  * matrix, because the other roles are still perfectly editable.
  */
 async function fetchMatrix() {
-  const roles = await rolesApi.all();
+  const roles = sortRoles(await rolesApi.all());
   const responses = await Promise.allSettled(
     roles.map((role) => permissionGrantsApi.ofRole(role.name)),
   );

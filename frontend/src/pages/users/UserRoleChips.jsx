@@ -1,5 +1,6 @@
 import { Chip, Stack, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
+import { roleLabel, sortRoleNames } from '../../utils/roles';
 
 /**
  * The roles of one row. Three states have to be told apart: `undefined` while the per-row lookup
@@ -21,8 +22,14 @@ export default function UserRoleChips({ roleNames }) {
           {t('common.none')}
         </Typography>
       )}
-      {(roleNames ?? []).map((role) => (
-        <Chip key={role} label={role} size="small" color="primary" variant="outlined" />
+      {sortRoleNames(roleNames ?? []).map((role) => (
+        <Chip
+          key={role}
+          label={roleLabel(t, role)}
+          size="small"
+          color="primary"
+          variant="outlined"
+        />
       ))}
     </Stack>
   );

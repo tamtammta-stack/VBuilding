@@ -21,8 +21,10 @@ export default function UserDialogs({ dialog, onClose, users, lookups, notice, o
   const isOpen = (kind) => dialog?.kind === kind;
   const openOne = (kind) => (isOpen(kind) ? dialog : null);
 
+  // These two reject with the server's error, which their dialog shows next to the fields.
   async function handleCreate(form) {
-    if (await users.create(form)) onClose();
+    await users.create(form);
+    onClose();
   }
 
   async function handleRolesAssigned(roleNames) {
@@ -30,7 +32,8 @@ export default function UserDialogs({ dialog, onClose, users, lookups, notice, o
   }
 
   async function handlePasswordReset(password) {
-    if (await users.resetPassword(dialog.user, password)) onClose();
+    await users.resetPassword(dialog.user, password);
+    onClose();
   }
 
   function handlePermissionsClosed(saved) {

@@ -137,6 +137,7 @@ public class CaseQueryBuilder : ITransientDependency
                    Status = subject.Status,
                    Priority = subject.Priority,
                    IssueGroupId = issueGroup.Id,
+                   IssueGroupCode = issueGroup.Code,
                    IssueGroupName = issueGroup.Name,
                    Department = subject.Department,
                    BuildingId = building.Id,
