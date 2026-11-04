@@ -724,10 +724,6 @@ namespace VBuilding.Migrations
 
                     b.HasIndex("AssigneeUserId");
 
-                    b.HasIndex("Code")
-                        .IsUnique()
-                        .HasFilter("[IsDeleted] = 0");
-
                     b.HasIndex("FloorId");
 
                     b.HasIndex("IssueGroupId");
@@ -735,6 +731,10 @@ namespace VBuilding.Migrations
                     b.HasIndex("LocationApartmentId");
 
                     b.HasIndex("BuildingId", "Status");
+
+                    b.HasIndex("TenantId", "Code")
+                        .IsUnique()
+                        .HasFilter("[IsDeleted] = 0");
 
                     b.HasIndex("TenantId", "ReporterUserId");
 

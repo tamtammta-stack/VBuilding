@@ -107,6 +107,7 @@ Bỏ qua khi tìm kiếm: `backend/**/bin`, `backend/**/obj`, `frontend/node_mod
 | `Billing/InvoiceManager.cs` | `GenerateForPeriodAsync` (bỏ qua căn đã có hoá đơn → chạy lại an toàn), `AddPaymentAsync`, `RemovePaymentAsync`, `RefreshOverdueAsync` |
 | `Maintenance/MaintenanceRequest.cs` | Aggregate ticket + `MaintenanceComment` + 3 enum (Category/Priority/Status) |
 | `Maintenance/MaintenanceManager.cs` | Sinh mã `MT-{BuildingCode}-{yyMM}-{seq}`, tính DueDate theo SLA của priority |
+| `Cases/CaseCode.cs` | Định dạng mã vụ việc `#yymmdd-xxx` theo ngày giờ Việt Nam (UTC+7); `CaseManager.GenerateCodeAsync` lấy số lớn nhất trong ngày (kể cả dòng xoá mềm) rồi +1 |
 | `Invitations/UserInvitation.cs` | Entity lời mời + enum `InvitationStatus` |
 | `Invitations/InvitationManager.cs` | Sinh/hash token (SHA-256), `CreateAsync`, `ResendAsync`, `FindByTokenAsync` (tắt filter tenant) |
 | `Invitations/InvitationEmailSender.cs` | `IInvitationEmailSender` + implementation gửi email HTML, link `{ClientUrl}/accept-invite?token=` |
@@ -174,6 +175,8 @@ Bỏ qua khi tìm kiếm: `backend/**/bin`, `backend/**/obj`, `frontend/node_mod
 | `EntityFrameworkCore/VBuildingDbContextFactory.cs` | Design-time factory — đọc connection string từ `../VBuilding.DbMigrator/appsettings.json` |
 | `EntityFrameworkCore/EntityFrameworkCoreVBuildingDbSchemaMigrator.cs` | Cài đặt `IVBuildingDbSchemaMigrator` bằng `Database.MigrateAsync()` |
 | `Migrations/20260820075011_Initial.cs` (+ `.Designer.cs`) | Migration khởi tạo schema |
+| `Migrations/20260914082841_Cases_Plans_Invitations_Billing.cs` (+ `.Designer.cs`) | Bảng vụ việc, gói dịch vụ, lời mời, thanh toán |
+| `Migrations/20261030042035_Case_Code_UniquePerTenant.cs` (+ `.Designer.cs`) | Mã vụ việc unique theo `(TenantId, Code)` thay vì toàn database |
 | `Migrations/VBuildingDbContextModelSnapshot.cs` | Snapshot model (sinh tự động — không sửa tay) |
 
 **DbSet nghiệp vụ**: `Buildings, Floors, Apartments, Residents, Vehicles, Pets, FeeTypes, Invoices, InvoiceItems, Payments, MaintenanceRequests, MaintenanceComments, UserInvitations`.

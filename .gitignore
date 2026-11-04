@@ -20,6 +20,7 @@ dist/
 ## Logs & tạm
 *.log
 npm-debug.log*
+/Logs/
 
 ## Tài liệu nghiệp vụ (lưu ngoài repo)
 *.docx

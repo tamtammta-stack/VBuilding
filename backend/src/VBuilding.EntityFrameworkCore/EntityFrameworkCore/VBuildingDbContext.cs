@@ -231,9 +231,9 @@ public class VBuildingDbContext :
             b.Ignore(x => x.IsEtaBreached);
             b.Ignore(x => x.IsUpdateOverdue);
 
-            // The case number is quoted over the phone, so it has to be unique for the whole
-            // database rather than per tenant, exactly like the invitation token hash.
-            b.HasIndex(x => x.Code).IsUnique().HasFilter("[IsDeleted] = 0");
+            // Unique per workspace, not database-wide: the number restarts every day in every
+            // workspace, and every lookup by number already runs inside one tenant.
+            b.HasIndex(x => new { x.TenantId, x.Code }).IsUnique().HasFilter("[IsDeleted] = 0");
             b.HasIndex(x => new { x.BuildingId, x.Status });
             b.HasIndex(x => new { x.TenantId, x.ReporterUserId });
             b.HasIndex(x => x.AssigneeUserId);

@@ -31,11 +31,14 @@ public static class VBuildingConsts
         /// <summary>Free-text fields on a case: description, notes, causes, results.</summary>
         public const int MaxTextLength = 2000;
 
-        /// <summary>Prefix of the human-readable case number, e.g. VB-2026-000125.</summary>
-        public const string CodePrefix = "VB";
+        /// <summary>Prefix of the human-readable case number, e.g. #261030-001.</summary>
+        public const string CodePrefix = "#";
 
-        /// <summary>Digits in the sequential part of the case number.</summary>
-        public const int CodeSequenceDigits = 6;
+        /// <summary>
+        /// Digits in the daily sequence. Beyond 999 cases a day the number still works but grows
+        /// a digit, and text sorting within that one day stops matching the order of arrival.
+        /// </summary>
+        public const int CodeSequenceDigits = 3;
 
         /// <summary>Five minutes is the shortest promise anyone can realistically keep.</summary>
         public const int MinSlaMinutes = 5;
