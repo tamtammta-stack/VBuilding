@@ -1,6 +1,7 @@
 using VBuilding.Features;
 using VBuilding.Residents;
 using Volo.Abp;
+using Volo.Abp.Data;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Domain.Services;
 
@@ -24,17 +25,20 @@ public class CaseManager : DomainService
     private readonly IRepository<IssueGroup, Guid> _issueGroupRepository;
     private readonly IRepository<Resident, Guid> _residentRepository;
     private readonly PlanLimitChecker _planLimits;
+    private readonly IDataFilter _dataFilter;
 
     public CaseManager(
         IRepository<Case, Guid> caseRepository,
         IRepository<IssueGroup, Guid> issueGroupRepository,
         IRepository<Resident, Guid> residentRepository,
-        PlanLimitChecker planLimits)
+        PlanLimitChecker planLimits,
+        IDataFilter dataFilter)
     {
         _caseRepository = caseRepository;
         _issueGroupRepository = issueGroupRepository;
         _residentRepository = residentRepository;
         _planLimits = planLimits;
+        _dataFilter = dataFilter;
     }
 
     /// <summary>
@@ -77,19 +81,29 @@ public class CaseManager : DomainService
     }
 
     /// <summary>
-    /// Next number in the form VB-2026-000125. The counter restarts every year, which is what
-    /// operators expect when they read a case number aloud.
+    /// Next number in the form #261030-001. The counter restarts every local day, so the number
+    /// alone tells an operator when the case came in.
     /// </summary>
     public async Task<string> GenerateCodeAsync(DateTime? at = null)
     {
-        var year = (at ?? Clock.Now).Year;
-        var prefix = $"{VBuildingConsts.Cases.CodePrefix}-{year}-";
+        var prefix = CaseCode.DayPrefix(at ?? Clock.Now);
 
-        // Counting rather than reading a sequence table keeps this transactional with the insert.
-        // The unique index on Code is what actually guarantees no duplicate under concurrency.
-        var used = await _caseRepository.CountAsync(x => x.Code.StartsWith(prefix));
+        // The highest number rather than a count: a soft-deleted case still holds its number, so
+        // counting the live rows would hand out a number that is already taken. Reading the codes
+        // rather than a sequence table keeps this transactional with the insert; the unique index
+        // on Code is what actually guarantees no duplicate under concurrency.
+        string? last;
+        using (_dataFilter.Disable<ISoftDelete>())
+        {
+            var query = await _caseRepository.GetQueryableAsync();
+            last = await AsyncExecuter.FirstOrDefaultAsync(query
+                .Where(x => x.Code.StartsWith(prefix))
+                .OrderByDescending(x => x.Code.Length)
+                .ThenByDescending(x => x.Code)
+                .Select(x => x.Code));
+        }
 
-        return prefix + (used + 1).ToString(new string('0', VBuildingConsts.Cases.CodeSequenceDigits));
+        return CaseCode.Build(prefix, CaseCode.SequenceOf(last) + 1);
     }
 
     /// <summary>

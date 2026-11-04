@@ -144,12 +144,17 @@ public class DemoCaseSeeder : ITransientDependency
 
         var context = new SeedContext(building, apartments, residents, groups, actor.Id);
         var cases = new List<Case>();
-        var index = 1;
+        var usedPerDay = new Dictionary<string, int>();
 
-        foreach (var sample in Samples.Where(s => groups.ContainsKey(s.IssueGroupCode)))
+        // Oldest first, so each day's numbers follow the order the cases were reported in.
+        foreach (var sample in Samples.Where(s => groups.ContainsKey(s.IssueGroupCode))
+                     .OrderByDescending(s => s.HoursAgo))
         {
-            cases.Add(Build(context, sample, index));
-            index++;
+            var reportedAt = DateTime.UtcNow.AddHours(-sample.HoursAgo);
+            var prefix = CaseCode.DayPrefix(reportedAt);
+            var sequence = usedPerDay[prefix] = usedPerDay.GetValueOrDefault(prefix) + 1;
+
+            cases.Add(Build(context, sample, reportedAt, CaseCode.Build(prefix, sequence)));
         }
 
         await _caseRepository.InsertManyAsync(cases, autoSave: true);
@@ -158,13 +163,12 @@ public class DemoCaseSeeder : ITransientDependency
 
     // ---------------- helpers ----------------
 
-    private Case Build(SeedContext context, DemoCase sample, int index)
+    private Case Build(SeedContext context, DemoCase sample, DateTime reportedAt, string code)
     {
         var group = context.Groups[sample.IssueGroupCode];
-        var reportedAt = DateTime.UtcNow.AddHours(-sample.HoursAgo);
         var apartment = context.Apartments.ElementAtOrDefault(sample.ApartmentIndex);
 
-        var subject = new Case(_guidGenerator.Create(), _currentTenant.Id, BuildCode(reportedAt, index),
+        var subject = new Case(_guidGenerator.Create(), _currentTenant.Id, code,
             group.CaseType, group, context.Building.Id, context.ActorUserId,
             sample.LocationText, sample.Content, reportedAt)
         {
@@ -184,10 +188,6 @@ public class DemoCaseSeeder : ITransientDependency
         Advance(subject, context.ActorUserId, sample, reportedAt);
         return subject;
     }
-
-    private static string BuildCode(DateTime reportedAt, int index) =>
-        $"{VBuildingConsts.Cases.CodePrefix}-{reportedAt.Year}-" +
-        index.ToString(new string('0', VBuildingConsts.Cases.CodeSequenceDigits));
 
     /// <summary>Walks the case to its demo status along a path the state machine allows.</summary>
     private void Advance(Case subject, Guid actor, DemoCase sample, DateTime reportedAt)
