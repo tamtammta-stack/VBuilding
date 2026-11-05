@@ -15,6 +15,12 @@ public class Apartment : FullAuditedAggregateRoot<Guid>, IMultiTenant
     public int BedroomCount { get; set; }
     public ApartmentStatus Status { get; private set; } = ApartmentStatus.Vacant;
 
+    /// <summary>Access cards handed to the apartment, counted per kind so reception can check a request against them.</summary>
+    public IssuedCards Cards { get; private set; } = IssuedCards.None;
+
+    /// <summary>Lived in by anyone at all, whoever that is; see <see cref="ApartmentStatus"/>.</summary>
+    public bool IsOccupied => Status != ApartmentStatus.Vacant;
+
     private Apartment()
     {
     }
@@ -48,6 +54,12 @@ public class Apartment : FullAuditedAggregateRoot<Guid>, IMultiTenant
     public Apartment SetStatus(ApartmentStatus status)
     {
         Status = status;
+        return this;
+    }
+
+    public Apartment SetCards(IssuedCards cards)
+    {
+        Cards = cards;
         return this;
     }
 

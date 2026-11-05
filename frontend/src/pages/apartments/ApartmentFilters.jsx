@@ -1,8 +1,8 @@
 import { MenuItem, Paper, Stack, TextField } from '@mui/material';
 import { useTranslation } from 'react-i18next';
-import { ApartmentStatusValues, enumOptions } from '../../api/enums';
 import BuildingFilter from '../../components/BuildingFilter';
 import SearchField from '../../components/SearchField';
+import { apartmentStatusMenuItems } from './ApartmentStatusMenuItems';
 
 /**
  * The filter bar of the apartment list. `search` bundles the search box state the way
@@ -17,7 +17,6 @@ export default function ApartmentFilters({
   search,
 }) {
   const { t } = useTranslation();
-  const statusOptions = enumOptions(t, 'apartmentStatus', ApartmentStatusValues);
 
   return (
     <Paper sx={{ p: 2 }}>
@@ -49,11 +48,7 @@ export default function ApartmentFilters({
           sx={{ minWidth: 170 }}
         >
           <MenuItem value="">{t('common.all')}</MenuItem>
-          {statusOptions.map((option) => (
-            <MenuItem key={option.value} value={option.value}>
-              {option.label}
-            </MenuItem>
-          ))}
+          {apartmentStatusMenuItems(t, { withOccupiedAll: true })}
         </TextField>
 
         <SearchField

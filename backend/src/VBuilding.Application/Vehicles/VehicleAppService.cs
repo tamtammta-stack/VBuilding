@@ -65,7 +65,7 @@ public class VehicleAppService : VBuildingAppService
         var apartment = await _apartmentRepository.GetAsync(input.ApartmentId);
 
         var vehicle = await _vehicleManager.CreateAsync(
-            apartment.Id, input.PlateNumber, input.Type, input.ResidentId);
+            apartment.Id, input.PlateNumber, input.Type, input.ResidentId, input.OwnerName);
 
         MapToEntity(input, vehicle);
         await _vehicleRepository.InsertAsync(vehicle, autoSave: true);
@@ -79,7 +79,7 @@ public class VehicleAppService : VBuildingAppService
         var vehicle = await _vehicleRepository.GetAsync(id);
         var apartment = await _apartmentRepository.GetAsync(input.ApartmentId);
 
-        await _vehicleManager.ChangeAsync(vehicle, apartment.Id, input.PlateNumber, input.ResidentId);
+        await _vehicleManager.ChangeAsync(vehicle, apartment.Id, input.PlateNumber, input.ResidentId, input.OwnerName);
         MapToEntity(input, vehicle);
 
         await _vehicleRepository.UpdateAsync(vehicle, autoSave: true);
@@ -137,6 +137,7 @@ public class VehicleAppService : VBuildingAppService
                    ResidentName = residents
                        .Where(r => r.Id == vehicle.ResidentId)
                        .Select(r => r.FullName).FirstOrDefault(),
+                   OwnerName = vehicle.OwnerName,
                    PlateNumber = vehicle.PlateNumber,
                    Type = vehicle.Type,
                    Brand = vehicle.Brand,

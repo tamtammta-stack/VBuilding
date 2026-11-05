@@ -288,7 +288,20 @@
     "appAccount": "Tài khoản app",
     "owner": "Chủ xe",
     "card": "Thẻ",
-    "bedroomsFull": "Số phòng ngủ"
+    "bedroomsFull": "Số phòng ngủ",
+    "occupied": "Đang ở",
+    "occupiedAll": "Đang ở (mọi hình thức)",
+    "cards": "Thẻ đã cấp",
+    "cardsSummary": "Thẻ đã cấp: {{cards}}",
+    "noCards": "Chưa cấp thẻ",
+    "elevatorCards": "Thẻ thang máy",
+    "carCards": "Thẻ ô tô",
+    "motorbikeCards": "Thẻ xe máy",
+    "bicycleCards": "Thẻ xe đạp",
+    "elevatorCardsShort": "Thang máy",
+    "carCardsShort": "Ô tô",
+    "motorbikeCardsShort": "Xe máy",
+    "bicycleCardsShort": "Xe đạp"
   },
   "residents": {
     "title": "Cư dân",
@@ -337,6 +350,8 @@
     "inUseLabel": "Đang sử dụng",
     "ownerHint": "Có thể bỏ trống nếu quản lý theo căn hộ",
     "noOwner": "Không chỉ định",
+    "ownerName": "Tên chủ xe (nếu không phải cư dân)",
+    "ownerNameHint": "Ví dụ người thân hoặc công ty đứng tên xe",
     "edit": "Sửa thông tin xe",
     "confirmDelete": "Xóa xe {{plate}}?",
     "searchPlaceholder": "Biển số, mã thẻ hoặc mã căn"
@@ -408,7 +423,7 @@
   "enums": {
     "apartmentStatus": {
       "0": "Trống",
-      "1": "Đang ở",
+      "1": "Chủ sở hữu ở",
       "2": "Cho thuê",
       "3": "Đang sửa chữa"
     },
@@ -482,7 +497,7 @@
       "0": "An ninh",
       "1": "Kỹ thuật",
       "2": "Vệ sinh",
-      "3": "Ban quản lý",
+      "3": "Dịch vụ khách hàng",
       "9": "Khác"
     },
     "attachmentKind": {

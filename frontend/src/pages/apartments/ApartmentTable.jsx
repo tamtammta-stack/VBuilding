@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { ApartmentStatusColor } from '../../api/enums';
 import DataTable from '../../components/DataTable';
 import StatusChip from '../../components/StatusChip';
-import { areaLabel } from './apartmentRules';
+import { areaLabel, cardsLabel, statusLabel } from './apartmentRules';
 
 /**
  * The apartment list. `onEdit` / `onDelete` are left out when the user lacks that permission, so
@@ -83,10 +83,15 @@ export default function ApartmentTable({
       label: t('common.status'),
       render: (apartment) => (
         <StatusChip
-          label={t(`enums.apartmentStatus.${apartment.status}`)}
+          label={statusLabel(apartment.status, t)}
           color={ApartmentStatusColor[apartment.status]}
         />
       ),
+    },
+    {
+      key: 'cards',
+      label: t('apartments.cards'),
+      render: (apartment) => cardsLabel(apartment.cards, t),
     },
     {
       key: 'primaryContact',

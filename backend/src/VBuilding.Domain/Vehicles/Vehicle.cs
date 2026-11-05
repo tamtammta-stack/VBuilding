@@ -12,6 +12,12 @@ public class Vehicle : FullAuditedAggregateRoot<Guid>, IMultiTenant
     /// <summary>Resident who owns the vehicle; leave empty to track it at apartment level only.</summary>
     public Guid? ResidentId { get; private set; }
 
+    /// <summary>
+    /// Owner typed by hand when the vehicle belongs to somebody who is not a resident on file, such
+    /// as a relative or an employer. Cleared whenever a resident is chosen, so there is one owner.
+    /// </summary>
+    public string? OwnerName { get; private set; }
+
     public string PlateNumber { get; private set; }
     public VehicleType Type { get; set; } = VehicleType.Motorbike;
     public string? Brand { get; set; }
@@ -48,10 +54,13 @@ public class Vehicle : FullAuditedAggregateRoot<Guid>, IMultiTenant
         return this;
     }
 
-    public Vehicle SetOwner(Guid apartmentId, Guid? residentId)
+    public Vehicle SetOwner(Guid apartmentId, Guid? residentId, string? ownerName = null)
     {
         ApartmentId = apartmentId;
         ResidentId = residentId;
+        OwnerName = residentId.HasValue || ownerName.IsNullOrWhiteSpace()
+            ? null
+            : Check.Length(ownerName!.Trim(), nameof(ownerName), VBuildingConsts.MaxLengths.Name);
         return this;
     }
 

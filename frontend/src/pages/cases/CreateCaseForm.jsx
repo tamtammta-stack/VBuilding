@@ -1,9 +1,14 @@
 import AttachFileIcon from '@mui/icons-material/AttachFile';
 import ClearIcon from '@mui/icons-material/Clear';
-import { Button, Chip, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import { Button, Chip, ListSubheader, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import BuildingFilter from '../../components/BuildingFilter';
-import { caseTypeOptions, issueGroupsOfType, slaCommitmentLabel } from './caseRules';
+import {
+  caseTypeOptions,
+  issueGroupSections,
+  issueGroupsOfType,
+  slaCommitmentLabel,
+} from './caseRules';
 
 const CONTENT_ROWS = 4;
 
@@ -46,11 +51,15 @@ export default function CreateCaseForm({ draft, onChange, issueGroups, apartment
         onChange={(event) => onChange('issueGroupId', event.target.value)}
         helperText={slaCommitmentLabel(selectedGroup, t) || undefined}
       >
-        {groups.map((group) => (
-          <MenuItem key={group.id} value={group.id}>
-            {group.name}
-          </MenuItem>
-        ))}
+        {/* A flat list, not nested elements: a Select only matches items it finds directly. */}
+        {issueGroupSections(issueGroups, draft.caseType, t).flatMap((section) => [
+          <ListSubheader key={`department-${section.department}`}>{section.label}</ListSubheader>,
+          ...section.groups.map((group) => (
+            <MenuItem key={group.id} value={group.id} sx={{ pl: 4 }}>
+              {group.name}
+            </MenuItem>
+          )),
+        ])}
       </TextField>
 
       <TextField

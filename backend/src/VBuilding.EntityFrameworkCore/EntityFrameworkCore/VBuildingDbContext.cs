@@ -117,6 +117,15 @@ public class VBuildingDbContext :
             b.ConfigureByConvention();
             b.Property(x => x.Code).IsRequired().HasMaxLength(VBuildingConsts.MaxLengths.Code);
             b.Property(x => x.Area).HasPrecision(10, 2);
+            b.Ignore(x => x.IsOccupied);
+            // Four plain columns rather than a table of cards: the counts are all reception keeps.
+            b.ComplexProperty(x => x.Cards, cards =>
+            {
+                cards.Property(c => c.Elevator).HasColumnName("ElevatorCards");
+                cards.Property(c => c.Car).HasColumnName("CarCards");
+                cards.Property(c => c.Motorbike).HasColumnName("MotorbikeCards");
+                cards.Property(c => c.Bicycle).HasColumnName("BicycleCards");
+            });
             b.HasIndex(x => new { x.BuildingId, x.Code }).IsUnique().HasFilter("[IsDeleted] = 0");
             b.HasOne<Building>().WithMany().HasForeignKey(x => x.BuildingId).OnDelete(DeleteBehavior.Restrict);
             b.HasOne<Floor>().WithMany().HasForeignKey(x => x.FloorId).OnDelete(DeleteBehavior.Restrict);
@@ -145,6 +154,7 @@ public class VBuildingDbContext :
             b.Property(x => x.Brand).HasMaxLength(VBuildingConsts.MaxLengths.Code);
             b.Property(x => x.Color).HasMaxLength(VBuildingConsts.MaxLengths.Code);
             b.Property(x => x.CardNumber).HasMaxLength(VBuildingConsts.MaxLengths.Code);
+            b.Property(x => x.OwnerName).HasMaxLength(VBuildingConsts.MaxLengths.Name);
             b.Property(x => x.Note).HasMaxLength(VBuildingConsts.MaxLengths.Note);
             b.HasIndex(x => new { x.TenantId, x.PlateNumber }).IsUnique().HasFilter("[IsDeleted] = 0");
             b.HasOne<Apartment>().WithMany().HasForeignKey(x => x.ApartmentId).OnDelete(DeleteBehavior.Restrict);

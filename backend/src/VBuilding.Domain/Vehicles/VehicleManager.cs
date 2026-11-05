@@ -1,7 +1,7 @@
+using VBuilding.Residents;
 using Volo.Abp;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Domain.Services;
-using VBuilding.Residents;
 
 namespace VBuilding.Vehicles;
 
@@ -18,16 +18,19 @@ public class VehicleManager : DomainService
         _residentRepository = residentRepository;
     }
 
-    public async Task<Vehicle> CreateAsync(Guid apartmentId, string plateNumber, VehicleType type, Guid? residentId)
+    public async Task<Vehicle> CreateAsync(Guid apartmentId, string plateNumber, VehicleType type,
+        Guid? residentId, string? ownerName = null)
     {
         var plate = Vehicle.NormalizePlateNumber(plateNumber);
         await CheckPlateNumberAsync(plate);
         await CheckOwnerAsync(residentId, apartmentId);
 
-        return new Vehicle(GuidGenerator.Create(), CurrentTenant.Id, apartmentId, plate, type, residentId);
+        return new Vehicle(GuidGenerator.Create(), CurrentTenant.Id, apartmentId, plate, type, residentId)
+            .SetOwner(apartmentId, residentId, ownerName);
     }
 
-    public async Task ChangeAsync(Vehicle vehicle, Guid apartmentId, string plateNumber, Guid? residentId)
+    public async Task ChangeAsync(Vehicle vehicle, Guid apartmentId, string plateNumber,
+        Guid? residentId, string? ownerName = null)
     {
         var plate = Vehicle.NormalizePlateNumber(plateNumber);
         if (plate != vehicle.PlateNumber)
@@ -37,7 +40,7 @@ public class VehicleManager : DomainService
         }
 
         await CheckOwnerAsync(residentId, apartmentId);
-        vehicle.SetOwner(apartmentId, residentId);
+        vehicle.SetOwner(apartmentId, residentId, ownerName);
     }
 
     /// <summary>Plate numbers are unique per tenant (ABP's query filter already scopes to the tenant).</summary>

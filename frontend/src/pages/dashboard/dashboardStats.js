@@ -1,15 +1,12 @@
 /**
  * The plain rules behind the dashboard: which slice of the year the chart shows, how the tiles
- * turn two counts into a percentage, and the enum value the occupied-apartment count filters on.
+ * turn two counts into a percentage.
  *
  * Keeping them here means the hook can stay about fetching and the cards about rendering.
  */
 
 /** Evaluated once at import: the screen is not open long enough for the year to roll over. */
 export const CURRENT_YEAR = new Date().getFullYear();
-
-/** Mirrors `ApartmentStatus.Occupied` in VBuilding.Domain. */
-export const OCCUPIED_APARTMENT_STATUS = 1;
 
 /** More than half a year of bars is unreadable at the height the dashboard gives the chart. */
 const VISIBLE_MONTHS = 6;

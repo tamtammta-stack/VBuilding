@@ -4,6 +4,10 @@ import i18n from '../i18n';
 // translation files so every screen shows them in the selected language.
 
 export const ApartmentStatusValues = [0, 1, 2, 3];
+/** Mirrors `ApartmentStatus.Vacant`; every other value means somebody lives there. */
+export const VACANT_APARTMENT_STATUS = 0;
+/** The lived-in statuses, in the order the forms list them under "occupied". */
+export const OccupiedApartmentStatusValues = [1, 2, 3];
 export const ResidentTypeValues = [0, 1, 2, 3];
 export const GenderValues = [0, 1, 2];
 export const VehicleTypeValues = [0, 1, 2, 3, 9];

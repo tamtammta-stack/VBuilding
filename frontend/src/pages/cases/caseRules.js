@@ -158,6 +158,23 @@ export function issueGroupsOfType(groups, caseType) {
 }
 
 /**
+ * The picker's sections, in the order a resident scans them: technical first because that is
+ * most of what gets reported, then security, cleaning, customer service, and whatever is left.
+ * A department with no group of this type gets no section.
+ */
+const PICKER_DEPARTMENT_ORDER = [1, 0, 2, 3, 9];
+
+export function issueGroupSections(groups, caseType, t) {
+  const ofType = issueGroupsOfType(groups, caseType);
+
+  return PICKER_DEPARTMENT_ORDER.map((department) => ({
+    department,
+    label: t(`enums.department.${department}`),
+    groups: ofType.filter((group) => group.defaultDepartment === department),
+  })).filter((section) => section.groups.length > 0);
+}
+
+/**
  * The subset of `actions` the signed-in user may invoke, keyed the way the dialogs expect. The
  * whole permission matrix of the case screens is here, in one readable block, so no screen can
  * quietly forget a gate: a handler that is `undefined` makes its button disappear.

@@ -90,6 +90,7 @@ public class IssueGroupAppService : VBuildingAppService
                 Code = g.Code,
                 Name = g.Name,
                 CaseType = g.CaseType,
+                DefaultDepartment = g.DefaultDepartment,
                 SlaMinutes = g.SlaMinutes,
                 IsEmergencyByDefault = g.IsEmergencyByDefault
             });

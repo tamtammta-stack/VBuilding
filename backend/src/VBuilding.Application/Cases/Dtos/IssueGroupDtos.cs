@@ -29,6 +29,10 @@ public class IssueGroupLookupDto : EntityDto<Guid>
     public string Code { get; set; } = default!;
     public string Name { get; set; } = default!;
     public CaseType CaseType { get; set; }
+
+    /// <summary>The picker groups by this, so a reporter finds "lift" under Technical without knowing the catalogue.</summary>
+    public HandlingDepartment DefaultDepartment { get; set; }
+
     public int SlaMinutes { get; set; }
     public bool IsEmergencyByDefault { get; set; }
 }

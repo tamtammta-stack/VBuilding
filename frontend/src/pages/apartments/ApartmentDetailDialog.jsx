@@ -12,34 +12,37 @@ import {
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import DataTable from '../../components/DataTable';
+import { cardsLabel, statusLabel } from './apartmentRules';
 
-const VACANT_STATUS = 0;
+/** What the dialog renders while it animates closed and has no apartment to show any more. */
+const NO_APARTMENT = { status: 0, residents: [], vehicles: [], pets: [] };
 
 /** One apartment in full: its summary line, who lives there, what they park and any pets. */
 export default function ApartmentDetailDialog({ apartment, open, onClose }) {
   const { t } = useTranslation();
 
-  const residents = apartment?.residents ?? [];
-  const vehicles = apartment?.vehicles ?? [];
-  const pets = apartment?.pets ?? [];
+  const { residents, vehicles, pets, ...subject } = apartment ?? NO_APARTMENT;
 
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="md">
       <DialogTitle>
         {t('apartments.detailTitle', {
-          code: apartment?.code,
-          building: apartment?.buildingName,
+          code: subject.code,
+          building: subject.buildingName,
         })}
       </DialogTitle>
 
       <DialogContent dividers>
         <Typography variant="body2" sx={{ mb: 2 }}>
           {t('apartments.summary', {
-            floor: apartment?.floorName,
-            area: apartment?.area,
-            bedrooms: apartment?.bedroomCount,
-            status: t(`enums.apartmentStatus.${apartment?.status ?? VACANT_STATUS}`),
+            floor: subject.floorName,
+            area: subject.area,
+            bedrooms: subject.bedroomCount,
+            status: statusLabel(subject.status, t),
           })}
+        </Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+          {cardsSummary(subject.cards, t)}
         </Typography>
 
         <Typography variant="subtitle2" fontWeight={700}>
@@ -75,6 +78,12 @@ export default function ApartmentDetailDialog({ apartment, open, onClose }) {
       </DialogActions>
     </Dialog>
   );
+}
+
+/** "Cards issued: Elevator 2 · Car 1", or a plain "none" line when the apartment holds no card. */
+function cardsSummary(cards, t) {
+  const label = cardsLabel(cards, t);
+  return label ? t('apartments.cardsSummary', { cards: label }) : t('apartments.noCards');
 }
 
 /** Who lives in the apartment, the primary contact first-class enough to be flagged inline. */
@@ -124,7 +133,7 @@ function VehicleList({ vehicles }) {
     {
       key: 'residentName',
       label: t('apartments.owner'),
-      render: (vehicle) => vehicle.residentName ?? t('common.notAvailable'),
+      render: (vehicle) => vehicle.residentName ?? vehicle.ownerName ?? t('common.notAvailable'),
     },
     {
       key: 'cardNumber',
