@@ -14,7 +14,9 @@ export const items = (response) => response.data.items ?? [];
 /** Drops keys whose value is `''`, `null` or `undefined` so they never reach the query string. */
 export function queryParams(source) {
   return Object.fromEntries(
-    Object.entries(source).filter(([, value]) => value !== '' && value !== null && value !== undefined),
+    Object.entries(source).filter(
+      ([, value]) => value !== '' && value !== null && value !== undefined,
+    ),
   );
 }
 

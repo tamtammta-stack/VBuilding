@@ -288,7 +288,20 @@
     "appAccount": "App account",
     "owner": "Owner",
     "card": "Card",
-    "bedroomsFull": "Bedrooms"
+    "bedroomsFull": "Bedrooms",
+    "occupied": "Occupied",
+    "occupiedAll": "Occupied (any kind)",
+    "cards": "Cards issued",
+    "cardsSummary": "Cards issued: {{cards}}",
+    "noCards": "No cards issued",
+    "elevatorCards": "Elevator cards",
+    "carCards": "Car cards",
+    "motorbikeCards": "Motorbike cards",
+    "bicycleCards": "Bicycle cards",
+    "elevatorCardsShort": "Elevator",
+    "carCardsShort": "Car",
+    "motorbikeCardsShort": "Motorbike",
+    "bicycleCardsShort": "Bicycle"
   },
   "residents": {
     "title": "Residents",
@@ -337,6 +350,8 @@
     "inUseLabel": "In use",
     "ownerHint": "Optional when the vehicle is tracked per apartment",
     "noOwner": "Not assigned",
+    "ownerName": "Owner name (when not a resident)",
+    "ownerNameHint": "For example a relative or the company the vehicle is registered to",
     "edit": "Edit vehicle",
     "confirmDelete": "Delete vehicle {{plate}}?",
     "searchPlaceholder": "Plate number, card number or apartment code"
@@ -408,8 +423,8 @@
   "enums": {
     "apartmentStatus": {
       "0": "Vacant",
-      "1": "Occupied",
-      "2": "Renting",
+      "1": "Owner-occupied",
+      "2": "Rented out",
       "3": "Under repair"
     },
     "residentType": {
@@ -482,7 +497,7 @@
       "0": "Security",
       "1": "Technical",
       "2": "Cleaning",
-      "3": "Management",
+      "3": "Customer service",
       "9": "Other"
     },
     "attachmentKind": {

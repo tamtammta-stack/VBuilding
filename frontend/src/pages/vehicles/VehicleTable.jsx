@@ -48,7 +48,7 @@ export default function VehicleTable({ vehicles, loading, pagination, onEdit, on
     {
       key: 'residentName',
       label: t('vehicles.owner'),
-      render: (vehicle) => vehicle.residentName ?? t('common.notAvailable'),
+      render: (vehicle) => vehicle.residentName ?? vehicle.ownerName ?? t('common.notAvailable'),
     },
     {
       key: 'cardNumber',

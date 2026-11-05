@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { apartmentsApi, floorsApi, queryParams } from '../../api';
 import { usePagedList } from '../../hooks';
-import { apartmentPayloadOf, generationPayloadOf } from './apartmentRules';
+import { apartmentPayloadOf, generationPayloadOf, statusFilterParams } from './apartmentRules';
 
 /**
  * Everything the apartment screen reads and writes: the paged list of one building, the apartment
@@ -23,7 +23,7 @@ export function useApartments({ buildingId, filters, notice, confirm }) {
       queryParams({
         BuildingId: buildingId,
         FloorId: filters.floorId,
-        Status: filters.status,
+        ...statusFilterParams(filters.status),
       }),
     [buildingId, filters],
   );

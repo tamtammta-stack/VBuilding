@@ -87,7 +87,7 @@ export default function ResidentFormDialog({ open, resident, apartments, onClose
           select
           fullWidth
           label={t('residents.gender')}
-          value={draft.gender ?? EMPTY_RESIDENT.gender}
+          value={draft.gender}
           onChange={(event) => update('gender', Number(event.target.value))}
         >
           {genderOptions.map((option) => (
@@ -100,7 +100,7 @@ export default function ResidentFormDialog({ open, resident, apartments, onClose
           select
           fullWidth
           label={t('residents.type')}
-          value={draft.type ?? EMPTY_RESIDENT.type}
+          value={draft.type}
           onChange={(event) => update('type', Number(event.target.value))}
         >
           {typeOptions.map((option) => (
@@ -141,7 +141,7 @@ export default function ResidentFormDialog({ open, resident, apartments, onClose
           label={t('residents.primaryContact')}
           control={
             <Checkbox
-              checked={draft.isPrimaryContact ?? false}
+              checked={draft.isPrimaryContact}
               onChange={(event) => update('isPrimaryContact', event.target.checked)}
             />
           }
@@ -150,7 +150,7 @@ export default function ResidentFormDialog({ open, resident, apartments, onClose
           label={t('residents.living')}
           control={
             <Checkbox
-              checked={draft.isActive ?? true}
+              checked={draft.isActive}
               onChange={(event) => update('isActive', event.target.checked)}
             />
           }

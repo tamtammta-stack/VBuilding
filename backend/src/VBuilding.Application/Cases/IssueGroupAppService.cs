@@ -3,7 +3,6 @@ using VBuilding.Cases.Dtos;
 using VBuilding.Permissions;
 using Volo.Abp;
 using Volo.Abp.Application.Dtos;
-using Volo.Abp.Authorization;
 using Volo.Abp.Domain.Repositories;
 
 namespace VBuilding.Cases;
@@ -90,6 +89,7 @@ public class IssueGroupAppService : VBuildingAppService
                 Code = g.Code,
                 Name = g.Name,
                 CaseType = g.CaseType,
+                DefaultDepartment = g.DefaultDepartment,
                 SlaMinutes = g.SlaMinutes,
                 IsEmergencyByDefault = g.IsEmergencyByDefault
             });

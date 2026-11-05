@@ -30,28 +30,28 @@ export function resolveMode(themeMode) {
  * page background and an accent colour used sparingly for actions and highlights.
  */
 export function buildTheme(preferences) {
-  const { accentColor, density, borderRadius, fontSize } = { ...DEFAULT_PREFERENCES, ...preferences };
+  const { accentColor, density, borderRadius, fontSize } = {
+    ...DEFAULT_PREFERENCES,
+    ...preferences,
+  };
   const mode = resolveMode(preferences?.themeMode ?? DEFAULT_PREFERENCES.themeMode);
   const compact = density === 'compact';
   const isDark = mode === 'dark';
 
-  const paper = isDark ? '#161c24' : '#ffffff';
-  const canvas = isDark ? '#0f141a' : '#f2f8f8';
-  const divider = isDark ? alpha('#ffffff', 0.09) : alpha('#0f172a', 0.08);
+  const surface = surfaceColors(isDark);
+  const { divider } = surface;
 
   return createTheme({
     palette: {
       mode,
       primary: { main: accentColor },
-      secondary: { main: isDark ? '#7dd3c8' : '#0e8f86' },
+      secondary: { main: surface.secondary },
       success: { main: '#2e9e5b' },
       warning: { main: '#e8a33d' },
       error: { main: '#e2565a' },
       divider,
-      background: { default: canvas, paper },
-      text: isDark
-        ? { primary: '#e8eef2', secondary: alpha('#e8eef2', 0.62) }
-        : { primary: '#16202a', secondary: '#6b7a88' },
+      background: { default: surface.canvas, paper: surface.paper },
+      text: surface.text,
     },
     shape: { borderRadius },
     spacing: compact ? 6 : 8,
@@ -72,7 +72,7 @@ export function buildTheme(preferences) {
           // Slim, unobtrusive scrollbars that match the surface colours.
           '*::-webkit-scrollbar': { width: 10, height: 10 },
           '*::-webkit-scrollbar-thumb': {
-            backgroundColor: isDark ? alpha('#ffffff', 0.16) : alpha('#0f172a', 0.16),
+            backgroundColor: surface.scrollbarThumb,
             borderRadius: 8,
             border: '2px solid transparent',
             backgroundClip: 'content-box',
@@ -105,8 +105,8 @@ export function buildTheme(preferences) {
           head: {
             fontWeight: 700,
             whiteSpace: 'nowrap',
-            color: isDark ? alpha('#e8eef2', 0.7) : '#6b7a88',
-            backgroundColor: isDark ? alpha('#ffffff', 0.03) : alpha('#0f172a', 0.02),
+            color: surface.tableHeadText,
+            backgroundColor: surface.tableHeadBackground,
           },
         },
       },
@@ -126,7 +126,7 @@ export function buildTheme(preferences) {
         },
       },
       MuiTextField: { defaultProps: { size: compact ? 'small' : 'medium' } },
-      MuiOutlinedInput: { styleOverrides: { root: { borderRadius: borderRadius } } },
+      MuiOutlinedInput: { styleOverrides: { root: { borderRadius } } },
       MuiChip: {
         styleOverrides: {
           root: { fontWeight: 600, borderRadius: 8 },
@@ -152,17 +152,44 @@ export function buildTheme(preferences) {
         styleOverrides: {
           root: {
             border: `1px solid ${divider}`,
-            borderRadius: borderRadius,
+            borderRadius,
             '&:before': { display: 'none' },
           },
         },
       },
       MuiTooltip: { defaultProps: { arrow: true } },
-      MuiAlert: { styleOverrides: { root: { borderRadius: borderRadius } } },
+      MuiAlert: { styleOverrides: { root: { borderRadius } } },
       MuiDialog: { styleOverrides: { paper: { borderRadius: borderRadius + 6 } } },
       MuiLinearProgress: { styleOverrides: { root: { borderRadius: 999 } } },
     },
   });
+}
+
+/** Every colour that depends only on light or dark, so the theme builder reads as one list. */
+function surfaceColors(isDark) {
+  if (isDark) {
+    return {
+      paper: '#161c24',
+      canvas: '#0f141a',
+      divider: alpha('#ffffff', 0.09),
+      secondary: '#7dd3c8',
+      text: { primary: '#e8eef2', secondary: alpha('#e8eef2', 0.62) },
+      scrollbarThumb: alpha('#ffffff', 0.16),
+      tableHeadText: alpha('#e8eef2', 0.7),
+      tableHeadBackground: alpha('#ffffff', 0.03),
+    };
+  }
+
+  return {
+    paper: '#ffffff',
+    canvas: '#f2f8f8',
+    divider: alpha('#0f172a', 0.08),
+    secondary: '#0e8f86',
+    text: { primary: '#16202a', secondary: '#6b7a88' },
+    scrollbarThumb: alpha('#0f172a', 0.16),
+    tableHeadText: '#6b7a88',
+    tableHeadBackground: alpha('#0f172a', 0.02),
+  };
 }
 
 /**

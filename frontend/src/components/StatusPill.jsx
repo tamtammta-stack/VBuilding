@@ -26,9 +26,7 @@ export default function StatusPill({ label, color = 'default', size = 'small' })
         fontWeight: 600,
         border: 1,
         borderColor: (theme) =>
-          color === 'default'
-            ? theme.palette.divider
-            : alpha(theme.palette[color].main, 0.35),
+          color === 'default' ? theme.palette.divider : alpha(theme.palette[color].main, 0.35),
         color: (theme) =>
           color === 'default' ? theme.palette.text.secondary : theme.palette[color].main,
         bgcolor: (theme) =>

@@ -53,6 +53,5 @@ export const isGrantedBy = (permission, provider) =>
 
 /** The role a permission was inherited from, or undefined when it is a direct grant. */
 export const grantingRoleOf = (permission) =>
-  (permission.grantedProviders ?? []).find(
-    (source) => source.providerName === GRANT_PROVIDER.role,
-  )?.providerKey;
+  (permission.grantedProviders ?? []).find((source) => source.providerName === GRANT_PROVIDER.role)
+    ?.providerKey;

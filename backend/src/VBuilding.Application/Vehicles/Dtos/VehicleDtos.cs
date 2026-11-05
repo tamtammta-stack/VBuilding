@@ -10,6 +10,9 @@ public class VehicleDto : EntityDto<Guid>
     public Guid? ResidentId { get; set; }
     public string? ResidentName { get; set; }
 
+    /// <summary>Hand-typed owner, only ever set when <see cref="ResidentId"/> is empty.</summary>
+    public string? OwnerName { get; set; }
+
     public string PlateNumber { get; set; } = default!;
     public VehicleType Type { get; set; }
     public string? Brand { get; set; }
@@ -25,6 +28,7 @@ public class CreateUpdateVehicleDto
 {
     [Required] public Guid ApartmentId { get; set; }
     public Guid? ResidentId { get; set; }
+    [StringLength(VBuildingConsts.MaxLengths.Name)] public string? OwnerName { get; set; }
     [Required, StringLength(VBuildingConsts.MaxLengths.PlateNumber)] public string PlateNumber { get; set; } = default!;
     public VehicleType Type { get; set; } = VehicleType.Motorbike;
     [StringLength(VBuildingConsts.MaxLengths.Code)] public string? Brand { get; set; }

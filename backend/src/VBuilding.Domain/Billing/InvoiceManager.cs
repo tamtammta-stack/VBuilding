@@ -148,12 +148,12 @@ public class InvoiceManager : DomainService
 
     private static decimal ResolveQuantity(FeeType feeType, Apartment apartment,
         int residentCount, int vehicleCount) => feeType.Calculation switch
-    {
-        FeeCalculation.PerSquareMeter => apartment.Area,
-        FeeCalculation.PerVehicle => vehicleCount,
-        FeeCalculation.PerResident => residentCount,
-        _ => 1
-    };
+        {
+            FeeCalculation.PerSquareMeter => apartment.Area,
+            FeeCalculation.PerVehicle => vehicleCount,
+            FeeCalculation.PerResident => residentCount,
+            _ => 1
+        };
 
     private static string BuildInvoiceCode(string buildingCode, string apartmentCode, int year, int month) =>
         $"{buildingCode}-{apartmentCode}-{year:0000}{month:00}".ToUpperInvariant();

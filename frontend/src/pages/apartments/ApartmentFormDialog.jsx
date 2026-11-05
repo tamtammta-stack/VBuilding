@@ -1,9 +1,9 @@
-import { MenuItem, TextField } from '@mui/material';
+import { MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ApartmentStatusValues, enumOptions } from '../../api/enums';
 import FormDialog from '../../components/FormDialog';
-import { EMPTY_APARTMENT, apartmentDraftOf } from './apartmentRules';
+import { CARD_KINDS, EMPTY_APARTMENT, apartmentDraftOf } from './apartmentRules';
+import { apartmentStatusMenuItems } from './ApartmentStatusMenuItems';
 
 /** Creates an apartment, or edits the one passed as `apartment`. */
 export default function ApartmentFormDialog({ open, apartment, floors, onClose, onSubmit }) {
@@ -19,7 +19,8 @@ export default function ApartmentFormDialog({ open, apartment, floors, onClose, 
   }, [open, apartment, defaultFloorId]);
 
   const update = (field, value) => setDraft((previous) => ({ ...previous, [field]: value }));
-  const statusOptions = enumOptions(t, 'apartmentStatus', ApartmentStatusValues);
+  const updateCards = (kind, value) =>
+    setDraft((previous) => ({ ...previous, cards: { ...previous.cards, [kind]: value } }));
 
   return (
     <FormDialog
@@ -70,12 +71,26 @@ export default function ApartmentFormDialog({ open, apartment, floors, onClose, 
         value={draft.status ?? EMPTY_APARTMENT.status}
         onChange={(event) => update('status', Number(event.target.value))}
       >
-        {statusOptions.map((option) => (
-          <MenuItem key={option.value} value={option.value}>
-            {option.label}
-          </MenuItem>
-        ))}
+        {apartmentStatusMenuItems(t)}
       </TextField>
+
+      <Typography variant="subtitle2" fontWeight={700}>
+        {t('apartments.cards')}
+      </Typography>
+      <Stack direction="row" spacing={1}>
+        {CARD_KINDS.map((kind) => (
+          <TextField
+            key={kind}
+            fullWidth
+            size="small"
+            type="number"
+            label={t(`apartments.${kind}CardsShort`)}
+            value={draft.cards?.[kind] ?? 0}
+            onChange={(event) => updateCards(kind, event.target.value)}
+            inputProps={{ min: 0 }}
+          />
+        ))}
+      </Stack>
     </FormDialog>
   );
 }

@@ -75,6 +75,16 @@ export default function VehicleFormDialog({ open, vehicle, apartments, onClose, 
         ))}
       </TextField>
 
+      {/* Somebody who is not on file, such as a relative; a chosen resident replaces it. */}
+      {!ownerId && (
+        <TextField
+          label={t('vehicles.ownerName')}
+          helperText={t('vehicles.ownerNameHint')}
+          value={draft.ownerName ?? ''}
+          onChange={(event) => update('ownerName', event.target.value)}
+        />
+      )}
+
       <Stack direction="row" spacing={2}>
         <TextField
           fullWidth

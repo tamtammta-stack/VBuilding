@@ -92,13 +92,14 @@ Bỏ qua khi tìm kiếm: `backend/**/bin`, `backend/**/obj`, `frontend/node_mod
 |---|---|
 | `Buildings/Building.cs` | Entity toà nhà |
 | `Buildings/Floor.cs` | Entity tầng |
-| `Buildings/Apartment.cs` | Entity căn hộ + `SyncStatus`, `MoveToFloor` |
-| `Buildings/ApartmentStatus.cs` | Enum trạng thái căn hộ |
+| `Buildings/Apartment.cs` | Entity căn hộ + `SyncStatus`, `MoveToFloor`, `SetCards`; `IsOccupied` = mọi trạng thái khác `Vacant` |
+| `Buildings/IssuedCards.cs` | Value object số thẻ đã cấp cho căn hộ (thang máy / ô tô / xe máy / xe đạp), tối đa 100 mỗi loại |
+| `Buildings/ApartmentStatus.cs` | Enum trạng thái căn hộ — UI đọc thành 2 nhóm: Trống, hoặc Đang ở (Chủ sở hữu ở / Cho thuê / Sửa chữa) |
 | `Buildings/ApartmentManager.cs` | Unique mã căn hộ trong toà, unique level tầng; `CreateFloorAsync`, `CreateApartmentAsync`, `ChangeCodeAsync` |
 | `Residents/Resident.cs` | Entity cư dân + `LinkUser` |
 | `Residents/ResidentType.cs` | Enum `ResidentType` và `Gender` |
 | `Residents/ResidentManager.cs` | Đúng 1 primary contact/căn hộ; `SyncApartmentStatusAsync` cập nhật Vacant/Occupied/Renting |
-| `Vehicles/Vehicle.cs` | Entity phương tiện + enum `VehicleType` + `NormalizePlateNumber` |
+| `Vehicles/Vehicle.cs` | Entity phương tiện + enum `VehicleType` + `NormalizePlateNumber`; `OwnerName` nhập tay khi chủ xe không phải cư dân (bị xoá khi chọn `ResidentId`) |
 | `Vehicles/VehicleManager.cs` | Biển số unique theo tenant, chủ xe phải thuộc đúng căn hộ |
 | `Pets/Pet.cs` | Entity thú nuôi |
 | `Billing/FeeType.cs` | Entity loại phí + enum `FeeCalculation` |
@@ -177,6 +178,7 @@ Bỏ qua khi tìm kiếm: `backend/**/bin`, `backend/**/obj`, `frontend/node_mod
 | `Migrations/20260820075011_Initial.cs` (+ `.Designer.cs`) | Migration khởi tạo schema |
 | `Migrations/20260914082841_Cases_Plans_Invitations_Billing.cs` (+ `.Designer.cs`) | Bảng vụ việc, gói dịch vụ, lời mời, thanh toán |
 | `Migrations/20261030042035_Case_Code_UniquePerTenant.cs` (+ `.Designer.cs`) | Mã vụ việc unique theo `(TenantId, Code)` thay vì toàn database |
+| `Migrations/20261105071852_Apartment_Cards_Vehicle_OwnerName.cs` (+ `.Designer.cs`) | 4 cột số thẻ trên `AppApartments`, cột `OwnerName` trên `AppVehicles` |
 | `Migrations/VBuildingDbContextModelSnapshot.cs` | Snapshot model (sinh tự động — không sửa tay) |
 
 **DbSet nghiệp vụ**: `Buildings, Floors, Apartments, Residents, Vehicles, Pets, FeeTypes, Invoices, InvoiceItems, Payments, MaintenanceRequests, MaintenanceComments, UserInvitations`.
@@ -234,9 +236,9 @@ Tất cả (trừ `InvoiceItem`, `MaintenanceComment`) là `FullAuditedAggregate
 |---|---|---|---|
 | `Building` | `Domain/Buildings/Building.cs` | Code (unique/tenant, upper), Name, Address?, NumberOfFloors, IsActive | Cha của Floor, Apartment, Invoice, MaintenanceRequest |
 | `Floor` | `Domain/Buildings/Floor.cs` | BuildingId, Name, Level | → Building (Restrict) |
-| `Apartment` | `Domain/Buildings/Apartment.cs` | BuildingId, FloorId, Code, Area(10,2), BedroomCount, Status | → Building, Floor (Restrict) |
+| `Apartment` | `Domain/Buildings/Apartment.cs` | BuildingId, FloorId, Code, Area(10,2), BedroomCount, Status, Cards (complex: ElevatorCards, CarCards, MotorbikeCards, BicycleCards) | → Building, Floor (Restrict) |
 | `Resident` | `Domain/Residents/Resident.cs` | ApartmentId, UserId?, FullName, Phone, Email, IdentityNumber, DateOfBirth, Gender, Type, RelationshipToOwner, IsPrimaryContact, MovedInAt/OutAt, Note, IsActive | → Apartment (Restrict), liên kết IdentityUser |
-| `Vehicle` | `Domain/Vehicles/Vehicle.cs` | ApartmentId, ResidentId?, PlateNumber, Type, Brand, Color, CardNumber, RegisteredAt, ExpiredAt, IsActive, Note | → Apartment (Restrict), Resident (NoAction) |
+| `Vehicle` | `Domain/Vehicles/Vehicle.cs` | ApartmentId, ResidentId?, OwnerName?, PlateNumber, Type, Brand, Color, CardNumber, RegisteredAt, ExpiredAt, IsActive, Note | → Apartment (Restrict), Resident (NoAction) |
 | `Pet` | `Domain/Pets/Pet.cs` | ApartmentId, Name, Species, Breed, Color, VaccinatedAt, IsActive, Note | → Apartment (Restrict) |
 | `FeeType` | `Domain/Billing/FeeType.cs` | Code, Name, Calculation, UnitPrice(18,2), Unit, IsActive, Note | Được InvoiceItem tham chiếu (Restrict) |
 | `Invoice` | `Domain/Billing/Invoice.cs` | BuildingId, ApartmentId, Code, PeriodYear/Month, IssueDate, DueDate, TotalAmount, PaidAmount, `Outstanding` (Ignore), Status, Note, Items | → Building, Apartment (Restrict); HasMany Items (Cascade) |
@@ -294,7 +296,7 @@ Không có interface `I*AppService`; ABP sinh REST theo `/api/app/{service}/{met
 
 | Method | Permission | Mô tả |
 |---|---|---|
-| `GetListAsync` | Default | Phân trang, join tên toà/tầng + primary contact; cư dân chỉ thấy căn của mình |
+| `GetListAsync` | Default | Phân trang, join tên toà/tầng + primary contact; cư dân chỉ thấy căn của mình. `Status` lọc đúng một trạng thái; `IsOccupied=true` lọc mọi trạng thái khác `Vacant` (dashboard dùng để tính tỷ lệ lấp đầy) |
 | `GetLookupAsync(buildingId)` | Default | Danh sách rút gọn cho dropdown |
 | `GetAsync(id)` | Default | Chi tiết kèm cư dân, xe, thú nuôi |
 | `CreateAsync` / `UpdateAsync` / `DeleteAsync` | `Apartments.Create/Edit/Delete` | Xoá bị chặn nếu còn cư dân/xe/thú nuôi |
@@ -477,9 +479,9 @@ Không có interface `I*AppService`; ABP sinh REST theo `/api/app/{service}/{met
 | `ChangePasswordPage.jsx` | `POST /api/account/my-profile/change-password` | Form đổi mật khẩu |
 | `DashboardPage.jsx` | `GET /api/app/building`, `/api/app/apartment`, `/api/app/resident`, `/api/app/vehicle`, `/api/app/report/overview?year=` | StatCard + AreaChart 6 tháng (gọi có điều kiện theo `can`, lỗi bị nuốt) |
 | `BuildingsPage.jsx` | `GET /api/app/building` | Bảng chỉ đọc, không có dialog |
-| `ApartmentsPage.jsx` | `/api/app/apartment` (CRUD + list), `GET /api/app/floor?buildingId=`, `POST /api/app/floor/generate`, `/api/import/apartments*` | Form căn hộ, dialog generate tầng+căn, dialog chi tiết, `ImportDialog` |
+| `ApartmentsPage.jsx` | `/api/app/apartment` (CRUD + list), `GET /api/app/floor?buildingId=`, `POST /api/app/floor/generate`, `/api/import/apartments*` | Form căn hộ (trạng thái nhóm Trống / Đang ở qua `ApartmentStatusMenuItems.jsx`, 4 ô số thẻ), dialog generate tầng+căn, dialog chi tiết, `ImportDialog` |
 | `ResidentsPage.jsx` | `/api/app/resident` (CRUD), `GET /api/app/apartment/lookup/{buildingId}`, `POST /api/app/resident/{id}/account` | Form cư dân, dialog tạo tài khoản portal, `ImportDialog` |
-| `VehiclesPage.jsx` | `/api/app/vehicle` (CRUD), `/api/app/apartment/lookup/{id}`, `GET /api/app/resident?ApartmentId=` | Form xe (chọn căn hộ → nạp cư dân) |
+| `VehiclesPage.jsx` | `/api/app/vehicle` (CRUD), `/api/app/apartment/lookup/{id}`, `GET /api/app/resident?ApartmentId=` | Form xe (chọn căn hộ → nạp cư dân; ô tên chủ xe hiện khi không chọn cư dân) |
 | `FeesPage.jsx` | `/api/app/invoice` + `/summary` + `/{id}` + `/generate` + `/{id}/record-payment` + `/{id}/cancel`, `/api/app/fee-type` (CRUD) | 2 tab (Hoá đơn / Loại phí), 4 StatCard, dialog chi tiết, ghi nhận thanh toán, phát hành hàng loạt, thêm/sửa loại phí |
 | `MaintenancePage.jsx` | `/api/app/maintenance` (CRUD), `/grouped-by-floor`, `/summary`, `/{id}/assign`, `/change-status`, `/comment`, `/api/app/apartment/lookup/{id}`, `GET /api/identity/users` | 4 StatCard + accordion theo tầng; dialog tạo/sửa, chi tiết + comment, gán người xử lý |
 | `ReportsPage.jsx` | `GET /api/app/report/overview?year=&buildingId=`, `GET /api/reports/export` (blob) | Filter năm + `BuildingFilter`, StatCard, biểu đồ recharts, nút Export |

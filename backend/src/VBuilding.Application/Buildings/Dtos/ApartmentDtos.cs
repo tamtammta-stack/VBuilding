@@ -17,6 +17,7 @@ public class ApartmentDto : EntityDto<Guid>
     public decimal Area { get; set; }
     public int BedroomCount { get; set; }
     public ApartmentStatus Status { get; set; }
+    public IssuedCardsDto Cards { get; set; } = new();
 
     public int ResidentCount { get; set; }
     public int VehicleCount { get; set; }
@@ -46,6 +47,26 @@ public class CreateUpdateApartmentDto
     [Range(0, 10000)] public decimal Area { get; set; }
     [Range(0, 20)] public int BedroomCount { get; set; }
     public ApartmentStatus Status { get; set; } = ApartmentStatus.Vacant;
+    public IssuedCardsDto Cards { get; set; } = new();
+}
+
+/// <summary>Mirrors <see cref="IssuedCards"/>; the upper bound is the same so a typo fails at validation rather than in the domain.</summary>
+public class IssuedCardsDto
+{
+    [Range(0, IssuedCards.MaxPerKind)] public int Elevator { get; set; }
+    [Range(0, IssuedCards.MaxPerKind)] public int Car { get; set; }
+    [Range(0, IssuedCards.MaxPerKind)] public int Motorbike { get; set; }
+    [Range(0, IssuedCards.MaxPerKind)] public int Bicycle { get; set; }
+
+    public IssuedCards ToValue() => IssuedCards.Of(Elevator, Car, Motorbike, Bicycle);
+
+    public static IssuedCardsDto From(IssuedCards cards) => new()
+    {
+        Elevator = cards.Elevator,
+        Car = cards.Car,
+        Motorbike = cards.Motorbike,
+        Bicycle = cards.Bicycle
+    };
 }
 
 public class GetApartmentListDto : PagedAndSortedResultRequestDto
@@ -53,6 +74,9 @@ public class GetApartmentListDto : PagedAndSortedResultRequestDto
     public Guid? BuildingId { get; set; }
     public Guid? FloorId { get; set; }
     public ApartmentStatus? Status { get; set; }
+
+    /// <summary>Every lived-in status at once, the way management counts occupancy; ignored when <see cref="Status"/> is set.</summary>
+    public bool? IsOccupied { get; set; }
 
     /// <summary>Search by apartment code, resident name or phone number.</summary>
     public string? Filter { get; set; }

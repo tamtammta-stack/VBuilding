@@ -1,6 +1,6 @@
-import { Box, Card, CardActionArea, CardContent, Stack, Typography } from '@mui/material';
 import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
 import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
+import { Box, Card, CardActionArea, CardContent, Stack, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 
 /**
@@ -9,6 +9,7 @@ import { alpha } from '@mui/material/styles';
  */
 export default function StatCard({ icon, label, value, hint, trend, color = 'primary', onClick }) {
   const trendUp = trend != null && trend >= 0;
+  const trendColor = trendUp ? 'success.main' : 'error.main';
 
   const content = (
     <CardContent sx={{ p: 2.5 }}>
@@ -22,7 +23,8 @@ export default function StatCard({ icon, label, value, hint, trend, color = 'pri
             display: 'grid',
             placeItems: 'center',
             color: `${color}.main`,
-            bgcolor: (theme) => alpha(theme.palette[color].main, theme.palette.mode === 'dark' ? 0.18 : 0.12),
+            bgcolor: (theme) =>
+              alpha(theme.palette[color].main, theme.palette.mode === 'dark' ? 0.18 : 0.12),
           }}
         >
           {icon}
@@ -44,10 +46,7 @@ export default function StatCard({ icon, label, value, hint, trend, color = 'pri
                 ) : (
                   <ArrowDownwardIcon sx={{ fontSize: 14, color: 'error.main' }} />
                 ))}
-              <Typography
-                variant="caption"
-                color={trend != null ? (trendUp ? 'success.main' : 'error.main') : 'text.secondary'}
-              >
+              <Typography variant="caption" color={trend != null ? trendColor : 'text.secondary'}>
                 {trend != null ? `${Math.abs(trend)}% ` : ''}
                 {hint}
               </Typography>

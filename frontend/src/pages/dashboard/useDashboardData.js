@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { apartmentsApi, buildingsApi, reportsApi, residentsApi, vehiclesApi } from '../../api';
 import { P } from '../../api/permissions';
 import { useAuth } from '../../context/AuthContext';
-import { CURRENT_YEAR, OCCUPIED_APARTMENT_STATUS, recentRevenue } from './dashboardStats';
+import { CURRENT_YEAR, recentRevenue } from './dashboardStats';
 
 /** Only `totalCount` is read from these lists, so a single row keeps the payload tiny. */
 const COUNT_ONLY = { MaxResultCount: 1 };
@@ -21,7 +21,8 @@ async function loadBuildings() {
 }
 
 async function loadOccupied() {
-  const page = await apartmentsApi.list({ ...COUNT_ONLY, Status: OCCUPIED_APARTMENT_STATUS });
+  // Rented and under-repair apartments are lived in too; only vacant ones are not occupied.
+  const page = await apartmentsApi.list({ ...COUNT_ONLY, IsOccupied: true });
   return { occupied: page.totalCount };
 }
 

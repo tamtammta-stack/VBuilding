@@ -1,5 +1,10 @@
 namespace VBuilding.Buildings;
 
+/// <summary>
+/// Management reads this as two states, empty or lived in; the three lived-in values only say
+/// who is there. Anything but <see cref="Vacant"/> therefore counts as occupied, and screens
+/// group the values that way rather than listing four equals.
+/// </summary>
 public enum ApartmentStatus
 {
     /// <summary>Vacant</summary>

@@ -13,6 +13,7 @@ const MOTORBIKE_TYPE = 0;
 export const EMPTY_VEHICLE = {
   apartmentId: '',
   residentId: '',
+  ownerName: '',
   plateNumber: '',
   type: MOTORBIKE_TYPE,
   brand: '',
@@ -36,6 +37,7 @@ export function vehicleDraftOf(vehicle, defaultApartmentId) {
     ...EMPTY_VEHICLE,
     ...vehicle,
     residentId: vehicle.residentId ?? '',
+    ownerName: vehicle.ownerName ?? '',
     registeredAt: toDateInput(vehicle.registeredAt),
     expiredAt: toDateInput(vehicle.expiredAt),
   };
@@ -45,11 +47,15 @@ export function vehicleDraftOf(vehicle, defaultApartmentId) {
  * The API takes a nullable owner and `DateTime?` dates, so an empty box has to become null rather
  * than an empty string. The `yyyy-MM-dd` the date boxes produce is posted as it stands: turning it
  * into an instant would move the day across midnight in UTC+7.
+ *
+ * A typed owner name only goes with "no resident": the server drops it otherwise, and the form
+ * hides the box, so the payload agrees with what the user saw.
  */
 export function vehiclePayloadOf(draft) {
   return {
     ...draft,
     residentId: draft.residentId || null,
+    ownerName: draft.residentId ? null : draft.ownerName?.trim() || null,
     registeredAt: draft.registeredAt || null,
     expiredAt: draft.expiredAt || null,
   };

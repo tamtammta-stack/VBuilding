@@ -71,9 +71,7 @@ export default function ImportDialog({ open, onClose, buildingId, kind, onDone }
   return (
     <Dialog open={open} onClose={handleClose} fullWidth maxWidth="sm">
       <DialogTitle>
-        {kind === IMPORT_KIND.apartments
-          ? t('import.apartmentsTitle')
-          : t('import.residentsTitle')}
+        {kind === IMPORT_KIND.apartments ? t('import.apartmentsTitle') : t('import.residentsTitle')}
       </DialogTitle>
 
       <DialogContent dividers>

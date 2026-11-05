@@ -25,11 +25,7 @@ export default function SettingsPage() {
 
   return (
     <Stack spacing={2}>
-      <PageHeader
-        title={t('settings.title')}
-        subtitle={t('settings.subtitle')}
-        actions={actions}
-      />
+      <PageHeader title={t('settings.title')} subtitle={t('settings.subtitle')} actions={actions} />
 
       <NoticeBar notice={notice.notice} onClose={notice.clear} />
 

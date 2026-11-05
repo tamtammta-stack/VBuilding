@@ -143,6 +143,7 @@ public class ApartmentAppService : VBuildingAppService
         var floor = await _floorRepository.GetAsync(input.FloorId);
         var apartment = await _apartmentManager.CreateApartmentAsync(
             floor, input.Code, input.Area, input.BedroomCount, input.Status);
+        apartment.SetCards(input.Cards.ToValue());
 
         await _apartmentRepository.InsertAsync(apartment, autoSave: true);
         return await GetAsync(apartment.Id);
@@ -158,7 +159,7 @@ public class ApartmentAppService : VBuildingAppService
             throw new UserFriendlyException(L["CannotMoveApartmentToAnotherBuilding"]);
 
         await _apartmentManager.ChangeCodeAsync(apartment, input.Code);
-        apartment.MoveToFloor(floor.Id).SetStatus(input.Status);
+        apartment.MoveToFloor(floor.Id).SetStatus(input.Status).SetCards(input.Cards.ToValue());
         apartment.Area = input.Area;
         apartment.BedroomCount = input.BedroomCount;
 
@@ -217,6 +218,8 @@ public class ApartmentAppService : VBuildingAppService
         if (input.BuildingId is { } buildingId) apartments = apartments.Where(a => a.BuildingId == buildingId);
         if (input.FloorId is { } floorId) apartments = apartments.Where(a => a.FloorId == floorId);
         if (input.Status is { } status) apartments = apartments.Where(a => a.Status == status);
+        else if (input.IsOccupied is { } occupied)
+            apartments = apartments.Where(a => (a.Status != ApartmentStatus.Vacant) == occupied);
 
         if (!input.Filter.IsNullOrWhiteSpace())
         {
@@ -245,6 +248,13 @@ public class ApartmentAppService : VBuildingAppService
                    Area = apartment.Area,
                    BedroomCount = apartment.BedroomCount,
                    Status = apartment.Status,
+                   Cards = new IssuedCardsDto
+                   {
+                       Elevator = apartment.Cards.Elevator,
+                       Car = apartment.Cards.Car,
+                       Motorbike = apartment.Cards.Motorbike,
+                       Bicycle = apartment.Cards.Bicycle
+                   },
                    ResidentCount = residents.Count(r => r.ApartmentId == apartment.Id && r.IsActive),
                    VehicleCount = vehicles.Count(v => v.ApartmentId == apartment.Id && v.IsActive),
                    PrimaryContactName = residents

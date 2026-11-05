@@ -2,8 +2,8 @@ using AutoMapper;
 using VBuilding.Billing;
 using VBuilding.Billing.Dtos;
 using VBuilding.Buildings;
-using VBuilding.Cases.Dtos;
 using VBuilding.Buildings.Dtos;
+using VBuilding.Cases.Dtos;
 using VBuilding.Pets;
 using VBuilding.Residents;
 using VBuilding.Residents.Dtos;
@@ -19,6 +19,7 @@ public class VBuildingApplicationAutoMapperProfile : Profile
         CreateMap<Building, BuildingDto>()
             .ForMember(d => d.ApartmentCount, o => o.Ignore());
 
+        CreateMap<IssuedCards, IssuedCardsDto>();
         CreateMap<Apartment, ApartmentDto>()
             .ForMember(d => d.BuildingName, o => o.Ignore())
             .ForMember(d => d.FloorName, o => o.Ignore())

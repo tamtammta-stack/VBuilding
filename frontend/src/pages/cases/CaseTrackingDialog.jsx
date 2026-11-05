@@ -42,6 +42,8 @@ function trackingFacts(subject, t, at) {
   ].filter((fact) => Boolean(fact.value));
 }
 
+const NO_CASE = { status: 0, caseType: 0, timeline: [] };
+
 /**
  * Mockup 17.2 — what the reporter sees about their own case: where it stands, when management
  * acknowledged it, when the next word is due, and the public conversation.
@@ -54,39 +56,41 @@ export default function CaseTrackingDialog({ subject, open, onClose, onAddNote }
   const { t, i18n } = useTranslation();
   const at = (value) => formatDateTime(value, i18n.language);
 
-  const publicEntries = (subject?.timeline ?? []).filter((entry) => entry.isPublic);
+  // The dialog stays mounted while it animates closed, so there may be no case to show.
+  const shown = subject ?? NO_CASE;
+  const publicEntries = shown.timeline.filter((entry) => entry.isPublic);
 
-  const receivedLabel = subject?.respondedAt
-    ? t('cases.receivedAt', { time: formatTime(subject.respondedAt, i18n.language) })
+  const receivedLabel = shown.respondedAt
+    ? t('cases.receivedAt', { time: formatTime(shown.respondedAt, i18n.language) })
     : t('cases.notReceivedYet');
 
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">
-      <DialogTitle>{t('cases.trackingTitle', { code: subject?.code })}</DialogTitle>
+      <DialogTitle>{t('cases.trackingTitle', { code: shown.code })}</DialogTitle>
 
       <DialogContent dividers>
         <Stack direction="row" spacing={1} sx={{ mb: 2 }} flexWrap="wrap" useFlexGap>
           <StatusChip
-            label={t(`enums.caseStatus.${subject?.status ?? 0}`)}
-            color={statusColor(subject?.status)}
+            label={t(`enums.caseStatus.${shown.status}`)}
+            color={statusColor(shown.status)}
           />
-          <StatusChip label={t(`enums.caseType.${subject?.caseType ?? 0}`)} />
-          {subject?.isEmergency && <StatusChip color="error" label={t('cases.emergency')} />}
+          <StatusChip label={t(`enums.caseType.${shown.caseType}`)} />
+          {shown.isEmergency && <StatusChip color="error" label={t('cases.emergency')} />}
         </Stack>
 
         {/* The conclusion is the answer the reporter has been waiting for, so it is given a frame
             of its own directly under the status instead of being read out of the timeline. */}
-        {subject?.finalResult && (
+        {shown.finalResult && (
           <Paper variant="outlined" sx={{ p: 2, mb: 2, borderColor: 'primary.main' }}>
             <Typography variant="subtitle2" color="primary.main" gutterBottom>
               {t('cases.finalResult')}
             </Typography>
-            <Typography variant="body2">{subject.finalResult}</Typography>
+            <Typography variant="body2">{shown.finalResult}</Typography>
           </Paper>
         )}
 
         <Typography variant="body2" sx={{ mb: 2 }}>
-          {subject?.content}
+          {shown.content}
         </Typography>
 
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
@@ -94,7 +98,7 @@ export default function CaseTrackingDialog({ subject, open, onClose, onAddNote }
         </Typography>
 
         <Stack direction="row" spacing={3} flexWrap="wrap" useFlexGap sx={{ mb: 2 }}>
-          {trackingFacts(subject, t, at).map((fact) => (
+          {trackingFacts(shown, t, at).map((fact) => (
             <CaseFact key={fact.key} label={fact.label} value={fact.value} />
           ))}
         </Stack>
