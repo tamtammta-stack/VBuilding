@@ -17,6 +17,8 @@ import { useTranslation } from 'react-i18next';
 import { formatCurrency, formatDate } from '../../utils/format';
 import { canCancelInvoice, canRecordPayment, formatPeriod } from './invoiceRules';
 
+const NO_INVOICE = { items: [], payments: [] };
+
 /**
  * Read-only view of one invoice with its lines and its payments.
  *
@@ -27,24 +29,26 @@ export default function InvoiceDetailDialog({ invoice, open, onClose, onRecordPa
   const { t, i18n } = useTranslation();
   const money = (value) => formatCurrency(value, i18n.language);
 
-  const lines = invoice?.items ?? [];
-  const payments = invoice?.payments ?? [];
+  // The dialog stays mounted while it animates closed, so there may be no invoice to show.
+  const shown = invoice ?? NO_INVOICE;
+  const lines = shown.items;
+  const payments = shown.payments;
   const isPayable = Boolean(onRecordPayment) && canRecordPayment(invoice);
   const isCancellable = Boolean(onCancel) && canCancelInvoice(invoice);
 
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="md">
-      <DialogTitle>{t('fees.invoiceDetail', { code: invoice?.code })}</DialogTitle>
+      <DialogTitle>{t('fees.invoiceDetail', { code: shown.code })}</DialogTitle>
 
       <DialogContent dividers>
         <Stack direction="row" spacing={3} flexWrap="wrap" useFlexGap sx={{ mb: 2 }}>
-          <Fact label={t('fees.apartment')} value={invoice?.apartmentCode} />
+          <Fact label={t('fees.apartment')} value={shown.apartmentCode} />
           <Fact
             label={t('fees.period')}
-            value={formatPeriod(invoice?.periodMonth, invoice?.periodYear)}
+            value={formatPeriod(shown.periodMonth, shown.periodYear)}
           />
-          <Fact label={t('fees.dueDate')} value={formatDate(invoice?.dueDate, i18n.language)} />
-          <Fact label={t('fees.outstanding')} value={money(invoice?.outstanding)} strong />
+          <Fact label={t('fees.dueDate')} value={formatDate(shown.dueDate, i18n.language)} />
+          <Fact label={t('fees.outstanding')} value={money(shown.outstanding)} strong />
         </Stack>
 
         <Typography variant="subtitle2" gutterBottom>
@@ -73,7 +77,7 @@ export default function InvoiceDetailDialog({ invoice, open, onClose, onRecordPa
                 <strong>{t('common.total')}</strong>
               </TableCell>
               <TableCell align="right">
-                <strong>{money(invoice?.totalAmount)}</strong>
+                <strong>{money(shown.totalAmount)}</strong>
               </TableCell>
             </TableRow>
           </TableBody>

@@ -19,8 +19,9 @@ export default function UserRowMenu({ menu, onClose, actions }) {
   const { t } = useTranslation();
   const { can, user: currentUser } = useAuth();
 
-  const user = menu?.user;
-  const isSelf = user?.id === currentUser?.id;
+  // The menu is rendered closed with no user in it, hence the empty fallback.
+  const user = menu?.user ?? {};
+  const isSelf = user.id === currentUser?.id;
 
   const run = (action) => () => {
     onClose();
@@ -59,15 +60,13 @@ export default function UserRowMenu({ menu, onClose, actions }) {
       {can(P.users.edit) && !isSelf && (
         <MenuItem onClick={run(actions.toggleActive)}>
           <ListItemIcon>
-            {user?.isActive ? (
+            {user.isActive ? (
               <BlockIcon fontSize="small" />
             ) : (
               <CheckCircleOutlineIcon fontSize="small" />
             )}
           </ListItemIcon>
-          <ListItemText>
-            {user?.isActive ? t('users.deactivate') : t('users.activate')}
-          </ListItemText>
+          <ListItemText>{user.isActive ? t('users.deactivate') : t('users.activate')}</ListItemText>
         </MenuItem>
       )}
 

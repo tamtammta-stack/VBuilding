@@ -1,5 +1,4 @@
 using System.ComponentModel.DataAnnotations;
-using VBuilding.Billing;
 using Volo.Abp.Application.Dtos;
 
 namespace VBuilding.Billing.Dtos;

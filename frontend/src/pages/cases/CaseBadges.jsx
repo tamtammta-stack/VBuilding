@@ -16,9 +16,7 @@ export default function CaseBadges({ subject }) {
   return (
     <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap>
       {subject.isEmergency && <StatusChip color="error" label={t('cases.emergency')} />}
-      {subject.isSlaBreached && (
-        <StatusChip color="error" label={slaCountdownLabel(subject, t)} />
-      )}
+      {subject.isSlaBreached && <StatusChip color="error" label={slaCountdownLabel(subject, t)} />}
       {subject.isEscalated && <StatusChip color="warning" label={t('cases.escalated')} />}
       {subject.isEtaBreached && <StatusChip color="warning" label={t('cases.etaBreached')} />}
       {subject.isUpdateOverdue && <StatusChip color="warning" label={t('cases.updateOverdue')} />}

@@ -4,9 +4,7 @@ import { body } from './httpHelpers';
 /** The project's own JWT endpoints; ABP's OpenIddict module is deliberately not used. */
 export const authApi = {
   login: ({ userName, password, tenantName }) =>
-    api
-      .post('/api/auth/login', { userName, password, tenantName: tenantName || null })
-      .then(body),
+    api.post('/api/auth/login', { userName, password, tenantName: tenantName || null }).then(body),
 
   /** Profile plus the granted permission names the client builds its menu from. */
   me: () => api.get('/api/auth/me').then(body),

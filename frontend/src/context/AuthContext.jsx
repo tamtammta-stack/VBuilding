@@ -87,6 +87,9 @@ export function AuthProvider({ children }) {
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
+// The hook is the context's public face and belongs next to its provider; the price is a full
+// reload instead of a hot one when this file changes, which is rare.
+// eslint-disable-next-line react-refresh/only-export-components
 export function useAuth() {
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error('useAuth must be used inside an AuthProvider');

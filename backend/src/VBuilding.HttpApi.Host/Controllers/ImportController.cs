@@ -1,8 +1,8 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using VBuilding.Imports;
-using VBuilding.Permissions;
 using VBuilding.Imports.Dtos;
+using VBuilding.Permissions;
 using Volo.Abp;
 using Volo.Abp.AspNetCore.Mvc;
 

@@ -35,6 +35,10 @@ export default function UserPermissionsDrawer({
   const { t } = useTranslation();
   const permissions = useUserPermissions({ user, open });
 
+  // The drawer stays mounted while it animates closed, so there may be no user to show.
+  const subject = user ?? {};
+  const displayName = subject.name || subject.userName;
+
   const close = () => onClose(false);
 
   async function handleSave() {
@@ -71,16 +75,16 @@ export default function UserPermissionsDrawer({
 
         <Box sx={{ px: 3, pb: 2 }}>
           <Paper variant="outlined" sx={{ p: 2, display: 'flex', gap: 2, alignItems: 'center' }}>
-            <UserAvatar name={user?.name || user?.userName} size={44} />
+            <UserAvatar name={displayName} size={44} />
             <Box sx={{ flexGrow: 1, minWidth: 0 }}>
               <Typography fontWeight={700} noWrap>
-                {user?.name || user?.userName}
+                {displayName}
               </Typography>
               <Typography variant="caption" color="text.secondary" noWrap display="block">
-                {user?.email}
+                {subject.email}
               </Typography>
               <Stack direction="row" spacing={0.5} sx={{ mt: 0.5 }} flexWrap="wrap" useFlexGap>
-                {sortRoleNames(user?.roleNames ?? []).map((role) => (
+                {sortRoleNames(subject.roleNames ?? []).map((role) => (
                   <Chip
                     key={role}
                     label={roleLabel(t, role)}
@@ -101,7 +105,7 @@ export default function UserPermissionsDrawer({
         )}
 
         {editable && (
-          <PermissionQuickActions permissions={permissions} users={users} excludeId={user?.id} />
+          <PermissionQuickActions permissions={permissions} users={users} excludeId={subject.id} />
         )}
 
         <Divider />

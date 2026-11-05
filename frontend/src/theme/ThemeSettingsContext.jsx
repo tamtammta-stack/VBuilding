@@ -107,7 +107,17 @@ export function ThemeSettingsProvider({ children }) {
       saving,
       mode: theme.palette.mode,
     }),
-    [preferences, savedPreferences, resetToDefaults, apply, save, reset, reload, saving, theme.palette.mode],
+    [
+      preferences,
+      savedPreferences,
+      resetToDefaults,
+      apply,
+      save,
+      reset,
+      reload,
+      saving,
+      theme.palette.mode,
+    ],
   );
 
   return (
@@ -120,6 +130,9 @@ export function ThemeSettingsProvider({ children }) {
   );
 }
 
+// The hook is the context's public face and belongs next to its provider; the price is a full
+// reload instead of a hot one when this file changes, which is rare.
+// eslint-disable-next-line react-refresh/only-export-components
 export function useThemeSettings() {
   const ctx = useContext(ThemeSettingsContext);
   if (!ctx) throw new Error('useThemeSettings must be used inside a ThemeSettingsProvider');

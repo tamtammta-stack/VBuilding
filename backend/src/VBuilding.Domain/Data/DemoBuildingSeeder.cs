@@ -152,7 +152,9 @@ public class DemoBuildingSeeder : ITransientDependency
         await _petRepository.InsertAsync(
             new Pet(_guidGenerator.Create(), _currentTenant.Id, ordered[1].Id, "Milo", "Chó")
             {
-                Breed = "Poodle", Color = "Nâu", VaccinatedAt = DateTime.UtcNow.AddMonths(-2)
+                Breed = "Poodle",
+                Color = "Nâu",
+                VaccinatedAt = DateTime.UtcNow.AddMonths(-2)
             }, autoSave: true);
     }
 

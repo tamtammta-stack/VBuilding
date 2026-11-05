@@ -15,7 +15,8 @@ export default function StatusChip({ label, color = 'default', size = 'small', i
       icon={icon}
       sx={{
         color: `${color}.main`,
-        bgcolor: (theme) => alpha(theme.palette[color].main, theme.palette.mode === 'dark' ? 0.2 : 0.12),
+        bgcolor: (theme) =>
+          alpha(theme.palette[color].main, theme.palette.mode === 'dark' ? 0.2 : 0.12),
         border: 'none',
       }}
     />

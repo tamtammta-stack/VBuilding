@@ -1,10 +1,10 @@
 import js from '@eslint/js';
-import globals from 'globals';
+import prettier from 'eslint-config-prettier';
+import importPlugin from 'eslint-plugin-import';
 import react from 'eslint-plugin-react';
 import reactHooks from 'eslint-plugin-react-hooks';
 import reactRefresh from 'eslint-plugin-react-refresh';
-import importPlugin from 'eslint-plugin-import';
-import prettier from 'eslint-config-prettier';
+import globals from 'globals';
 
 /**
  * Flat config (ESLint 9). Formatting rules are deliberately absent — Prettier owns those, and
@@ -38,6 +38,10 @@ export default [
       ...react.configs.recommended.rules,
       ...react.configs['jsx-runtime'].rules,
       ...reactHooks.configs.recommended.rules,
+
+      // The app is plain JavaScript with no PropTypes anywhere, so this rule would flag every
+      // component; what the props are is documented in each component's JSDoc instead.
+      'react/prop-types': 'off',
 
       // --- correctness -------------------------------------------------------------------
       'no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],

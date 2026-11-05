@@ -1,5 +1,5 @@
-import { InputAdornment, TextField } from '@mui/material';
 import SearchIcon from '@mui/icons-material/Search';
+import { InputAdornment, TextField } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 
 /**

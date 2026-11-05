@@ -9,10 +9,10 @@ import NoticeBar from '../../components/NoticeBar';
 import PageHeader from '../../components/PageHeader';
 import { useAuth } from '../../context/AuthContext';
 import { useConfirm, useLookup, useNotice } from '../../hooks';
+import { useVehicles } from './useVehicles';
 import VehicleFilters from './VehicleFilters';
 import VehicleFormDialog from './VehicleFormDialog';
 import VehicleTable from './VehicleTable';
-import { useVehicles } from './useVehicles';
 
 /** The vehicles registered to the apartments of one building. */
 export default function VehiclesPage() {

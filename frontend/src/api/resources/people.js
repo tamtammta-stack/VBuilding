@@ -4,7 +4,9 @@ import { body, items } from './httpHelpers';
 export const residentsApi = {
   list: (params) => api.get('/api/app/resident', { params }).then(body),
   ofApartment: (apartmentId) =>
-    api.get('/api/app/resident', { params: { ApartmentId: apartmentId, MaxResultCount: 100 } }).then(items),
+    api
+      .get('/api/app/resident', { params: { ApartmentId: apartmentId, MaxResultCount: 100 } })
+      .then(items),
 
   create: (payload) => api.post('/api/app/resident', payload).then(body),
   update: (id, payload) => api.put(`/api/app/resident/${id}`, payload).then(body),

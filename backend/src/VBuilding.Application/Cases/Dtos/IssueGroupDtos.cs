@@ -1,5 +1,4 @@
 using System.ComponentModel.DataAnnotations;
-using VBuilding.Cases;
 using Volo.Abp.Application.Dtos;
 
 namespace VBuilding.Cases.Dtos;
