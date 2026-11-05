@@ -164,6 +164,12 @@ public static class VBuildingPermissions
     /// The subscription catalogue. Host-side only: a tenant administrator may look at the plan
     /// their workspace is on, but the tiers themselves are what the operator sells.
     /// </summary>
+    /// <summary>Reading who granted which right to whom, and when. Nobody can write or delete it.</summary>
+    public static class PermissionHistory
+    {
+        public const string Default = GroupName + ".PermissionHistory";
+    }
+
     public static class Plans
     {
         /// <summary>
@@ -214,4 +220,19 @@ public static class VBuildingRoles
 
     /// <summary>Ban quản trị — oversees quality, receives escalations, asks for explanations.</summary>
     public const string Board = "board";
+
+    /// <summary>Chủ đầu tư — the developer; raises and follows cases like a resident does.</summary>
+    public const string Investor = "investor";
+
+    /// <summary>Đối tác / Khác — a supplier (waste, internet, utilities) reporting on their own behalf.</summary>
+    public const string Partner = "partner";
+
+    /// <summary>
+    /// Roles that do not cost a staff seat on the subscription: the people a building serves, not
+    /// the people who run it. Everything else counts against the plan's staff ceiling.
+    /// </summary>
+    public static readonly string[] SeatFree = { Resident, Investor, Partner };
+
+    public static bool IsSeatFree(string? roleName) =>
+        SeatFree.Any(role => string.Equals(role, roleName, StringComparison.OrdinalIgnoreCase));
 }

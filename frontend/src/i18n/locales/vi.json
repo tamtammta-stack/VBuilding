@@ -133,6 +133,20 @@
   },
   "roles": {
     "title": "Vai trò & phân quyền",
+    "tabMatrix": "Ma trận quyền",
+    "tabHistory": "Lịch sử phân quyền",
+    "historyTime": "Thời điểm",
+    "historyActor": "Người thực hiện",
+    "historyTarget": "Đối tượng",
+    "historyTargetRole": "Vai trò",
+    "historyTargetUser": "Người dùng",
+    "historyItem": "Quyền / vai trò",
+    "historyRoleMembership": "Vai trò {{role}}",
+    "historyChange": "Thay đổi",
+    "historyGranted": "Cấp",
+    "historyRevoked": "Thu hồi",
+    "historySearch": "Tên, quyền hoặc người thực hiện",
+    "historyEmpty": "Chưa có thay đổi phân quyền nào.",
     "system": "Hệ thống",
     "default": "Mặc định",
     "selectRole": "Chọn một vai trò để xem quyền.",
@@ -193,7 +207,9 @@
     "admin": "Quản trị hệ thống",
     "manager": "Trưởng Ban quản lý",
     "board": "Ban quản trị",
-    "staff": "Nhân viên Ban quản lý",
+    "staff": "Ban quản lý",
+    "investor": "Chủ đầu tư",
+    "partner": "Đối tác / Khác",
     "resident": "Cư dân / Chủ hộ"
   },
   "roleDescriptions": {
@@ -201,7 +217,9 @@
     "resident": "Gửi vụ việc và theo dõi vụ việc của chính mình.",
     "staff": "Xác minh và xử lý các vụ việc được phân công.",
     "manager": "Điều phối: phân loại, phân công, đặt thời hạn, xác nhận và đóng.",
-    "board": "Giám sát chất lượng, nhận vụ việc chuyển cấp và yêu cầu giải trình."
+    "board": "Giám sát chất lượng, nhận vụ việc chuyển cấp và yêu cầu giải trình.",
+    "investor": "Chủ đầu tư: gửi và theo dõi vụ việc của chính mình.",
+    "partner": "Nhà cung cấp dịch vụ (rác, internet, điện, nước…): gửi và theo dõi vụ việc của chính mình."
   },
   "invitations": {
     "title": "Mời người dùng mới",
@@ -500,6 +518,14 @@
       "3": "Dịch vụ khách hàng",
       "9": "Khác"
     },
+    "reporterKind": {
+      "0": "Cư dân / Chủ hộ",
+      "1": "Khách vãng lai",
+      "2": "Chủ đầu tư",
+      "3": "Ban quản trị",
+      "4": "Ban quản lý",
+      "9": "Đối tác / Khác"
+    },
     "attachmentKind": {
       "0": "Ảnh/video phản ánh",
       "1": "Bằng chứng xử lý"
@@ -626,6 +652,8 @@
     "department": "Bộ phận xử lý",
     "location": "Vị trí",
     "locationHint": "Ví dụ: hành lang tầng 12, cạnh thang máy số 2",
+    "reporterKind": "Vai trò người gửi",
+    "reporterKindHint": "Bạn gửi vụ việc này với tư cách nào?",
     "apartment": "Căn hộ liên quan",
     "content": "Nội dung phản ánh",
     "contentHint": "Mô tả càng cụ thể thì càng xử lý nhanh.",

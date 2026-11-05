@@ -94,9 +94,7 @@ public class StaffAccountQuota : ITransientDependency
             VBuildingFeatures.FreeTier.MaxStaffAccounts);
 
     private static bool OccupiesSeat(IEnumerable<string> roleNames) =>
-        roleNames.Any(name => !name.IsNullOrWhiteSpace() &&
-                              !string.Equals(name, VBuildingRoles.Resident,
-                                  StringComparison.OrdinalIgnoreCase));
+        roleNames.Any(name => !name.IsNullOrWhiteSpace() && !VBuildingRoles.IsSeatFree(name));
 
     /// <summary>
     /// Whether one role costs a seat. Goes through the same name rule as <see cref="OccupiesSeat"/>
@@ -115,10 +113,10 @@ public class StaffAccountQuota : ITransientDependency
     /// </summary>
     private async Task<List<Guid>> GetStaffRoleIdsAsync()
     {
-        var residentRole = VBuildingRoles.Resident.ToUpperInvariant();
+        var seatFree = VBuildingRoles.SeatFree.Select(role => role.ToUpperInvariant()).ToList();
         var roles = await _roleRepository.GetQueryableAsync();
 
         return await _asyncExecuter.ToListAsync(
-            roles.Where(r => r.NormalizedName != residentRole).Select(r => r.Id));
+            roles.Where(r => !seatFree.Contains(r.NormalizedName)).Select(r => r.Id));
     }
 }

@@ -2,7 +2,7 @@
  * Built-in roles from the widest powers to the narrowest, so the most powerful choice is always
  * read first. Roles a workspace creates itself have no rank and follow in alphabetical order.
  */
-const ROLE_RANK = ['admin', 'manager', 'board', 'staff', 'resident'];
+const ROLE_RANK = ['admin', 'manager', 'board', 'staff', 'investor', 'partner', 'resident'];
 
 const rankOf = (name) => {
   const rank = ROLE_RANK.indexOf(name);

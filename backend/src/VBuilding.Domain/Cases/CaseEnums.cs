@@ -16,6 +16,31 @@ public enum CaseType
     Request = 2
 }
 
+/// <summary>
+/// Vai trò người gửi — in what capacity the case was raised. Separate from the login role on
+/// purpose: a staff member may file on behalf of a visitor, and a visitor has no login at all.
+/// </summary>
+public enum ReporterKind
+{
+    /// <summary>Cư dân / Chủ hộ — owner or tenant alike.</summary>
+    Resident = 0,
+
+    /// <summary>Khách vãng lai — visitor, courier, contractor working in an apartment.</summary>
+    Guest = 1,
+
+    /// <summary>Chủ đầu tư.</summary>
+    Investor = 2,
+
+    /// <summary>Ban quản trị.</summary>
+    Board = 3,
+
+    /// <summary>Ban quản lý.</summary>
+    Management = 4,
+
+    /// <summary>Đối tác / Khác — waste, internet, power or water supplier and the like.</summary>
+    Partner = 9
+}
+
 /// <summary>Mức ưu tiên. Set by the management board, not by the reporter.</summary>
 public enum CasePriority
 {

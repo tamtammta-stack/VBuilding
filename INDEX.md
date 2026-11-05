@@ -74,7 +74,8 @@ Bỏ qua khi tìm kiếm: `backend/**/bin`, `backend/**/obj`, `frontend/node_mod
 | `VBuildingModuleExtensionConfigurator.cs` | Thêm extra property `LastLoginTime` cho `IdentityUser`; chứa `VBuildingUserExtensions` |
 | `Localization/VBuildingResource.cs` | Lớp resource localization (`[LocalizationResourceName("VBuilding")]`) |
 | `Localization/VBuilding/vi.json`, `en.json` | Chuỗi hiển thị: tên permission, message lỗi, header Excel |
-| `Permissions/VBuildingPermissions.cs` | Cây tên permission + `VBuildingRoles` (admin/manager/security/technician/resident) |
+| `Permissions/VBuildingPermissions.cs` | Cây tên permission + `VBuildingRoles` (admin/manager/board/staff/investor/partner/resident; `SeatFree` = resident/investor/partner không chiếm ghế gói) + `PermissionHistory.Default` |
+| `Permissions/PermissionChangeLog.cs` | Lịch sử phân quyền — chỉ ghi thêm: ai (CreatorId) cấp/thu quyền hoặc vai trò gì cho role/user nào, lúc nào. Enum `PermissionTargetKind`, `PermissionChangeKind` |
 | `Settings/VBuildingSettings.cs` | Tên setting `VBuilding.Ui.*` + setting invitation + `Defaults` |
 | `Settings/VBuildingSettingDefinitionProvider.cs` | Khai báo setting cho ABP (setting UI visible-to-client, setting invitation thì không) |
 
@@ -131,6 +132,10 @@ Bỏ qua khi tìm kiếm: `backend/**/bin`, `backend/**/obj`, `frontend/node_mod
 | `VBuildingAppService.cs` | Base class chung cho mọi AppService |
 | `VBuildingApplicationAutoMapperProfile.cs` | Mapping entity → DTO (Building, Apartment, Resident, Vehicle, Pet, FeeType, Invoice, Maintenance) |
 | `Permissions/VBuildingPermissionDefinitionProvider.cs` | Khai báo cây permission cho màn hình phân quyền |
+| `Permissions/PermissionChangeLogger.cs` | Ghi dòng lịch sử phân quyền (quyền hoặc vai trò) |
+| `Permissions/LoggedPermissionAppService.cs` | Thay `PermissionAppService` của ABP (`ReplaceServices`): sau khi lưu, ghi lịch sử cho quyền thực sự đổi |
+| `Permissions/PermissionChangeLogAppService.cs` | `GetListAsync` lịch sử phân quyền, lọc theo role/user, tìm theo tên; sau `PermissionHistory.Default` |
+| `Identity/LoggedIdentityUserAppService.cs` | Thay `IdentityUserAppService` của ABP: ghi lịch sử khi gán/bỏ vai trò (`CreateAsync`, `UpdateAsync`, `UpdateRolesAsync`) |
 | `Permissions/VBuildingSettingOverrideProvider.cs` | Tắt self-registration của ABP Account |
 | `Buildings/BuildingAppService.cs` | CRUD toà nhà |
 | `Buildings/FloorAppService.cs` | CRUD tầng + `GenerateAsync` sinh hàng loạt tầng/căn hộ |
@@ -179,9 +184,10 @@ Bỏ qua khi tìm kiếm: `backend/**/bin`, `backend/**/obj`, `frontend/node_mod
 | `Migrations/20260914082841_Cases_Plans_Invitations_Billing.cs` (+ `.Designer.cs`) | Bảng vụ việc, gói dịch vụ, lời mời, thanh toán |
 | `Migrations/20261030042035_Case_Code_UniquePerTenant.cs` (+ `.Designer.cs`) | Mã vụ việc unique theo `(TenantId, Code)` thay vì toàn database |
 | `Migrations/20261105071852_Apartment_Cards_Vehicle_OwnerName.cs` (+ `.Designer.cs`) | 4 cột số thẻ trên `AppApartments`, cột `OwnerName` trên `AppVehicles` |
+| `Migrations/20261105091323_Case_ReporterKind_PermissionChangeLog.cs` (+ `.Designer.cs`) | Cột `ReporterKind` trên `AppCases`, bảng `AppPermissionChangeLogs` |
 | `Migrations/VBuildingDbContextModelSnapshot.cs` | Snapshot model (sinh tự động — không sửa tay) |
 
-**DbSet nghiệp vụ**: `Buildings, Floors, Apartments, Residents, Vehicles, Pets, FeeTypes, Invoices, InvoiceItems, Payments, MaintenanceRequests, MaintenanceComments, UserInvitations`.
+**DbSet nghiệp vụ**: `Buildings, Floors, Apartments, Residents, Vehicles, Pets, FeeTypes, Invoices, InvoiceItems, Payments, MaintenanceRequests, MaintenanceComments, UserInvitations, PermissionChangeLogs`.
 
 **Unique index** (đều kèm `HasFilter("[IsDeleted] = 0")`):
 
@@ -363,6 +369,12 @@ Không có interface `I*AppService`; ABP sinh REST theo `/api/app/{service}/{met
 
 `BuildApartmentTemplate()`, `BuildResidentTemplate()`, `ImportApartmentsAsync(buildingId, stream)`, `ImportResidentsAsync(buildingId, stream)`. Chỉ truy cập qua `ImportController`.
 
+### PermissionChangeLogAppService — `[Authorize(PermissionHistory.Default)]`
+
+| Method | Permission | Mô tả |
+|---|---|---|
+| `GetListAsync` | Default | Lịch sử phân quyền mới nhất trước; lọc `TargetKind` (role/user), `TargetKey`, `Filter`. Tên quyền được dịch sẵn theo `Accept-Language` |
+
 ### ReportAppService — `[Authorize(Reports.Default)]`
 
 `GetOverviewAsync(filter)` (REST) và `BuildExcelAsync(filter)` (`[RemoteService(false)]` + `Reports.Export`, gọi qua `ReportController`).
@@ -413,6 +425,7 @@ Không có interface `I*AppService`; ABP sinh REST theo `/api/app/{service}/{met
 | `api/resources/account.js` | 🆕 `authApi` (login, me), `userPreferencesApi` (get/save/reset) |
 | `api/resources/identity.js` | 🆕 `usersApi`, `rolesApi`, `tenantsApi`, `accountApi` |
 | `api/resources/permissionGrants.js` | 🆕 `permissionGrantsApi`, `GRANT_PROVIDER`, `isGrantedBy`, `grantingRoleOf` |
+| `api/resources/permissionHistory.js` | `permissionHistoryApi.list`, `PERMISSION_TARGET`, `PERMISSION_CHANGE` |
 | `api/resources/invitations.js` | 🆕 `invitationsApi`, `INVITATION_STATUS`, `INVITATION_STATUS_KEY` |
 | `api/resources/buildings.js` | 🆕 `buildingsApi`, `floorsApi`, `apartmentsApi` |
 | `api/resources/people.js` | 🆕 `residentsApi`, `vehiclesApi` |
@@ -458,7 +471,7 @@ Không có interface `I*AppService`; ABP sinh REST theo `/api/app/{service}/{met
 | `hooks/useNotice.js` | Banner thông báo + `run(action, {success})` | chưa ai |
 | `hooks/useConfirm.js` | Xác nhận hành động, dùng với `ConfirmDialog` | chưa ai |
 | `utils/format.js` | `formatDate/DateTime/Currency/Number/Percent`, `toDateInput`, `fromDateInput` (xử lý UTC không offset) | `pages/fees/*` (5 file) |
-| `utils/roles.js` | `sortRoles`, `sortRoleNames` (admin → manager → board → staff → resident, role tự tạo xếp sau theo ABC), `roleLabel(t, name)` đọc `roleNames.*` | `pages/users/*`, `pages/roles/*`, `pages/invitations/AcceptInviteForm.jsx` |
+| `utils/roles.js` | `sortRoles`, `sortRoleNames` (admin → manager → board → staff → investor → partner → resident, role tự tạo xếp sau theo ABC), `roleLabel(t, name)` đọc `roleNames.*` | `pages/users/*`, `pages/roles/*`, `pages/invitations/AcceptInviteForm.jsx` |
 
 ### `src/context`, `src/theme`, `src/i18n`
 
@@ -486,7 +499,7 @@ Không có interface `I*AppService`; ABP sinh REST theo `/api/app/{service}/{met
 | `MaintenancePage.jsx` | `/api/app/maintenance` (CRUD), `/grouped-by-floor`, `/summary`, `/{id}/assign`, `/change-status`, `/comment`, `/api/app/apartment/lookup/{id}`, `GET /api/identity/users` | 4 StatCard + accordion theo tầng; dialog tạo/sửa, chi tiết + comment, gán người xử lý |
 | `ReportsPage.jsx` | `GET /api/app/report/overview?year=&buildingId=`, `GET /api/reports/export` (blob) | Filter năm + `BuildingFilter`, StatCard, biểu đồ recharts, nút Export |
 | `UsersPage.jsx` | `/api/identity/users` (CRUD + `/{id}/roles`), `GET /api/identity/roles/all`, `GET /api/app/building`, `/api/app/invitation` + `/{id}/resend` + `/{id}/revoke` | 2 tab (Users / Lời mời), thêm user, gán role, reset mật khẩu, `UserPermissionsDrawer`, `InviteUsersDialog`, bulk action |
-| `RolesPage.jsx` | `GET /api/identity/roles/all`, `GET/PUT /api/permission-management/permissions` | Ma trận permission: khối theo feature, dòng theo role, cột theo action; chỉ lưu role có thay đổi |
+| `RolesPage.jsx` | `GET /api/identity/roles/all`, `GET/PUT /api/permission-management/permissions`, `GET /api/app/permission-change-log` | Hai tab: ma trận permission (khối theo feature, dòng theo role, cột theo action; chỉ lưu role có thay đổi) và lịch sử phân quyền (`pages/roles/PermissionHistoryPanel.jsx`, chỉ hiện khi có `PermissionHistory.Default`) |
 | `TenantsPage.jsx` | `GET/POST /api/multi-tenancy/tenants` | Dialog thêm tenant |
 | `SettingsPage.jsx` | Gián tiếp qua `useThemeSettings()` → `/api/app/user-preference` | Chọn theme mode, accent, density, radius, font size; Lưu / Khôi phục mặc định |
 

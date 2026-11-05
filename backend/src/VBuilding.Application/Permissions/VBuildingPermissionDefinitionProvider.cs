@@ -87,6 +87,8 @@ public class VBuildingPermissionDefinitionProvider : PermissionDefinitionProvide
 
         DefinePlans(group);
 
+        DefinePermissionHistory(group);
+
         var reports = group.AddPermission(VBuildingPermissions.Reports.Default, L("Permission:Reports"));
         reports.AddChild(VBuildingPermissions.Reports.Export, L("Permission:Export"));
     }
@@ -118,6 +120,9 @@ public class VBuildingPermissionDefinitionProvider : PermissionDefinitionProvide
         plans.AddChild(VBuildingPermissions.Plans.Assign, L("Permission:AssignPlan"),
             multiTenancySide: MultiTenancySides.Host);
     }
+
+    private static void DefinePermissionHistory(PermissionGroupDefinition group) =>
+        group.AddPermission(VBuildingPermissions.PermissionHistory.Default, L("Permission:PermissionHistory"));
 
     private static LocalizableString L(string name) => LocalizableString.Create<VBuildingResource>(name);
 }

@@ -101,6 +101,8 @@ export const P = {
     delete: 'AbpIdentity.Roles.Delete',
     managePermissions: 'AbpIdentity.Roles.ManagePermissions',
   },
+  /** Who granted which right to whom. Read-only by design; there is nothing to create or delete. */
+  permissionHistory: { view: 'VBuilding.PermissionHistory' },
   tenants: {
     view: 'AbpTenantManagement.Tenants',
     create: 'AbpTenantManagement.Tenants.Create',

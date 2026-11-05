@@ -13,6 +13,11 @@ import { slaCountdownLabel } from './caseRules';
 function headerFacts(subject, t, at) {
   return [
     { key: 'reporter', label: t('cases.reporter'), value: subject.reporterName },
+    {
+      key: 'reporterKind',
+      label: t('cases.reporterKind'),
+      value: t(`enums.reporterKind.${subject.reporterKind ?? 0}`),
+    },
     { key: 'phone', label: t('cases.reporterPhone'), value: subject.reporterPhone },
     { key: 'apartment', label: t('cases.reporterApartment'), value: subject.reporterApartmentCode },
     { key: 'location', label: t('cases.location'), value: subject.locationText },

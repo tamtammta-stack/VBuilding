@@ -7,6 +7,7 @@ import {
   caseTypeOptions,
   issueGroupSections,
   issueGroupsOfType,
+  reporterKindOptions,
   slaCommitmentLabel,
 } from './caseRules';
 
@@ -60,6 +61,21 @@ export default function CreateCaseForm({ draft, onChange, issueGroups, apartment
             </MenuItem>
           )),
         ])}
+      </TextField>
+
+      <TextField
+        select
+        required
+        label={t('cases.reporterKind')}
+        helperText={t('cases.reporterKindHint')}
+        value={draft.reporterKind}
+        onChange={(event) => onChange('reporterKind', Number(event.target.value))}
+      >
+        {reporterKindOptions(t).map((option) => (
+          <MenuItem key={option.value} value={option.value}>
+            {option.label}
+          </MenuItem>
+        ))}
       </TextField>
 
       <TextField

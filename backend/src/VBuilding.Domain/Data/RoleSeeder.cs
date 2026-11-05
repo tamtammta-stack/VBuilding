@@ -40,6 +40,28 @@ public class RoleSeeder : ITransientDependency
             VBuildingPermissions.IssueGroups.Default
         }),
 
+        // Chủ đầu tư and Đối tác — outsiders to the building's operation who nevertheless raise
+        // and follow cases of their own. Same footprint as a resident; the reporter kind on the
+        // case is what tells them apart.
+        (VBuildingRoles.Investor, new[]
+        {
+            VBuildingPermissions.Buildings.Default,
+            VBuildingPermissions.Apartments.Default,
+            VBuildingPermissions.Cases.Default,
+            VBuildingPermissions.Cases.Create,
+            VBuildingPermissions.Cases.PublicNote,
+            VBuildingPermissions.IssueGroups.Default
+        }),
+        (VBuildingRoles.Partner, new[]
+        {
+            VBuildingPermissions.Buildings.Default,
+            VBuildingPermissions.Apartments.Default,
+            VBuildingPermissions.Cases.Default,
+            VBuildingPermissions.Cases.Create,
+            VBuildingPermissions.Cases.PublicNote,
+            VBuildingPermissions.IssueGroups.Default
+        }),
+
         // Nhân viên BQL — verifies and handles. May move the ETA and propose completion, but
         // may not assign work, change the commitment, or close anything.
         (VBuildingRoles.Staff, new[]
@@ -86,6 +108,8 @@ public class RoleSeeder : ITransientDependency
             VBuildingPermissions.IssueGroups.Default, VBuildingPermissions.IssueGroups.Create,
             VBuildingPermissions.IssueGroups.Edit, VBuildingPermissions.IssueGroups.Delete,
             VBuildingPermissions.Reports.Default, VBuildingPermissions.Reports.Export,
+            // Whoever assigns rights is answerable for them, so the coordinator reads the history.
+            VBuildingPermissions.PermissionHistory.Default,
             // Read-only on the subscription: the coordinator runs the workspace, so they have to
             // see how close it is to its ceiling. The four write permissions are host-side and
             // cannot be granted inside a tenant at all.
@@ -111,7 +135,8 @@ public class RoleSeeder : ITransientDependency
             VBuildingPermissions.Cases.PublicNote, VBuildingPermissions.Cases.InternalNote,
             VBuildingPermissions.Cases.Close,
             VBuildingPermissions.IssueGroups.Default,
-            VBuildingPermissions.Reports.Default, VBuildingPermissions.Reports.Export
+            VBuildingPermissions.Reports.Default, VBuildingPermissions.Reports.Export,
+            VBuildingPermissions.PermissionHistory.Default
         })
     };
 

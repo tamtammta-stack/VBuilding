@@ -163,6 +163,7 @@ public class CaseAppService : VBuildingAppService
     {
         var subject = await _caseManager.CreateAsync(CurrentUser.GetId(), input.BuildingId,
             input.IssueGroupId, input.LocationText, input.Content);
+        subject.SetReporterKind(input.ReporterKind);
 
         // The manager defaults the location to the reporter's own apartment; an explicit choice wins.
         var apartmentId = input.LocationApartmentId ?? subject.LocationApartmentId;
