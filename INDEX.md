@@ -91,7 +91,8 @@ Bỏ qua khi tìm kiếm: `backend/**/bin`, `backend/**/obj`, `frontend/node_mod
 
 | File | Vai trò |
 |---|---|
-| `Buildings/Building.cs` | Entity toà nhà |
+| `Buildings/Project.cs` | Entity dự án — cấp trên toà nhà; `Code` unique theo tenant |
+| `Buildings/Building.cs` | Entity toà nhà (`ProjectId` bắt buộc, `MoveToProject`) |
 | `Buildings/Floor.cs` | Entity tầng |
 | `Buildings/Apartment.cs` | Entity căn hộ + `SyncStatus`, `MoveToFloor`, `SetCards`; `IsOccupied` = mọi trạng thái khác `Vacant` |
 | `Buildings/IssuedCards.cs` | Value object số thẻ đã cấp cho căn hộ (thang máy / ô tô / xe máy / xe đạp), tối đa 100 mỗi loại |
@@ -137,10 +138,12 @@ Bỏ qua khi tìm kiếm: `backend/**/bin`, `backend/**/obj`, `frontend/node_mod
 | `Permissions/PermissionChangeLogAppService.cs` | `GetListAsync` lịch sử phân quyền, lọc theo role/user, tìm theo tên; sau `PermissionHistory.Default` |
 | `Identity/LoggedIdentityUserAppService.cs` | Thay `IdentityUserAppService` của ABP: ghi lịch sử khi gán/bỏ vai trò (`CreateAsync`, `UpdateAsync`, `UpdateRolesAsync`) |
 | `Permissions/VBuildingSettingOverrideProvider.cs` | Tắt self-registration của ABP Account |
-| `Buildings/BuildingAppService.cs` | CRUD toà nhà |
+| `Buildings/ProjectAppService.cs` | CRUD dự án kèm số toà nhà / căn hộ; chặn xoá khi còn toà nhà |
+| `Buildings/BuildingAppService.cs` | CRUD toà nhà (lọc `?projectId=`, trả `ProjectName`) |
 | `Buildings/FloorAppService.cs` | CRUD tầng + `GenerateAsync` sinh hàng loạt tầng/căn hộ |
 | `Buildings/ApartmentAppService.cs` | CRUD căn hộ, lookup, chi tiết kèm cư dân/xe/thú nuôi; cư dân chỉ thấy căn của mình |
-| `Buildings/Dtos/BuildingDtos.cs` | `BuildingDto`, `CreateUpdateBuildingDto`, `FloorDto`, `CreateUpdateFloorDto`, `GenerateFloorsDto`, `GenerateFloorsResultDto` |
+| `Buildings/Dtos/ProjectDtos.cs` | `ProjectDto` (BuildingCount, ApartmentCount), `CreateUpdateProjectDto` |
+| `Buildings/Dtos/BuildingDtos.cs` | `BuildingDto` (ProjectId, ProjectName), `CreateUpdateBuildingDto` (ProjectId bắt buộc), `FloorDto`, `CreateUpdateFloorDto`, `GenerateFloorsDto`, `GenerateFloorsResultDto` |
 | `Buildings/Dtos/ApartmentDtos.cs` | `ApartmentDto`, `ApartmentDetailDto`, `ApartmentLookupDto`, `CreateUpdateApartmentDto`, `GetApartmentListDto`, `PetDto` |
 | `Residents/ResidentAppService.cs` | CRUD cư dân + `CreateAccountAsync` tạo tài khoản portal |
 | `Residents/Dtos/ResidentDtos.cs` | `ResidentDto`, `CreateUpdateResidentDto`, `GetResidentListDto`, `CreateResidentAccountDto` |
@@ -185,6 +188,7 @@ Bỏ qua khi tìm kiếm: `backend/**/bin`, `backend/**/obj`, `frontend/node_mod
 | `Migrations/20261030042035_Case_Code_UniquePerTenant.cs` (+ `.Designer.cs`) | Mã vụ việc unique theo `(TenantId, Code)` thay vì toàn database |
 | `Migrations/20261105071852_Apartment_Cards_Vehicle_OwnerName.cs` (+ `.Designer.cs`) | 4 cột số thẻ trên `AppApartments`, cột `OwnerName` trên `AppVehicles` |
 | `Migrations/20261105091323_Case_ReporterKind_PermissionChangeLog.cs` (+ `.Designer.cs`) | Cột `ReporterKind` trên `AppCases`, bảng `AppPermissionChangeLogs` |
+| `Migrations/20261106021132_Project_Above_Building.cs` (+ `.Designer.cs`) | Bảng `AppProjects`, cột `ProjectId` trên `AppBuildings`; SQL backfill tạo dự án `DEFAULT` cho mỗi tenant đã có toà nhà rồi mới gắn FK |
 | `Migrations/VBuildingDbContextModelSnapshot.cs` | Snapshot model (sinh tự động — không sửa tay) |
 
 **DbSet nghiệp vụ**: `Buildings, Floors, Apartments, Residents, Vehicles, Pets, FeeTypes, Invoices, InvoiceItems, Payments, MaintenanceRequests, MaintenanceComments, UserInvitations, PermissionChangeLogs`.
@@ -240,7 +244,8 @@ Tất cả (trừ `InvoiceItem`, `MaintenanceComment`) là `FullAuditedAggregate
 
 | Entity | File | Property chính | Quan hệ |
 |---|---|---|---|
-| `Building` | `Domain/Buildings/Building.cs` | Code (unique/tenant, upper), Name, Address?, NumberOfFloors, IsActive | Cha của Floor, Apartment, Invoice, MaintenanceRequest |
+| `Project` | `Domain/Buildings/Project.cs` | Code (unique/tenant, upper), Name, Address?, IsActive | Cha của Building; không bị giới hạn bởi gói |
+| `Building` | `Domain/Buildings/Building.cs` | ProjectId, Code (unique/tenant, upper), Name, Address?, NumberOfFloors, IsActive | → Project (Restrict); cha của Floor, Apartment, Invoice, MaintenanceRequest |
 | `Floor` | `Domain/Buildings/Floor.cs` | BuildingId, Name, Level | → Building (Restrict) |
 | `Apartment` | `Domain/Buildings/Apartment.cs` | BuildingId, FloorId, Code, Area(10,2), BedroomCount, Status, Cards (complex: ElevatorCards, CarCards, MotorbikeCards, BicycleCards) | → Building, Floor (Restrict) |
 | `Resident` | `Domain/Residents/Resident.cs` | ApartmentId, UserId?, FullName, Phone, Email, IdentityNumber, DateOfBirth, Gender, Type, RelationshipToOwner, IsPrimaryContact, MovedInAt/OutAt, Note, IsActive | → Apartment (Restrict), liên kết IdentityUser |
@@ -278,11 +283,21 @@ Tất cả (trừ `InvoiceItem`, `MaintenanceComment`) là `FullAuditedAggregate
 
 Không có interface `I*AppService`; ABP sinh REST theo `/api/app/{service}/{method}`.
 
+### ProjectAppService — `[Authorize(Projects.Default)]`
+
+| Method | Permission | Mô tả |
+|---|---|---|
+| `GetListAsync()` | Default | Danh sách dự án kèm số toà nhà và số căn hộ |
+| `GetAsync(id)` | Default | Chi tiết dự án |
+| `CreateAsync` | `Projects.Create` | Tạo dự án, mã unique theo tenant |
+| `UpdateAsync` | `Projects.Edit` | Cập nhật |
+| `DeleteAsync` | `Projects.Delete` | Xoá (chặn nếu còn toà nhà) |
+
 ### BuildingAppService — `[Authorize(Buildings.Default)]`
 
 | Method | Permission | Mô tả |
 |---|---|---|
-| `GetListAsync()` | Default | Danh sách toà nhà kèm số căn hộ |
+| `GetListAsync(projectId?)` | Default | Danh sách toà nhà kèm tên dự án và số căn hộ, lọc được theo dự án |
 | `GetAsync(id)` | Default | Chi tiết toà nhà |
 | `CreateAsync` | `Buildings.Create` | Tạo toà nhà, mã unique theo tenant |
 | `UpdateAsync` | `Buildings.Edit` | Cập nhật |
@@ -427,6 +442,7 @@ Không có interface `I*AppService`; ABP sinh REST theo `/api/app/{service}/{met
 | `api/resources/permissionGrants.js` | 🆕 `permissionGrantsApi`, `GRANT_PROVIDER`, `isGrantedBy`, `grantingRoleOf` |
 | `api/resources/permissionHistory.js` | `permissionHistoryApi.list`, `PERMISSION_TARGET`, `PERMISSION_CHANGE` |
 | `api/resources/invitations.js` | 🆕 `invitationsApi`, `INVITATION_STATUS`, `INVITATION_STATUS_KEY` |
+| `api/resources/projects.js` | `projectsApi` (list/options/get/create/update/remove) |
 | `api/resources/buildings.js` | 🆕 `buildingsApi`, `floorsApi`, `apartmentsApi` |
 | `api/resources/people.js` | 🆕 `residentsApi`, `vehiclesApi` |
 | `api/resources/billing.js` | 🆕 `feeTypesApi`, `invoicesApi` |
@@ -445,7 +461,7 @@ Không có interface `I*AppService`; ABP sinh REST theo `/api/app/{service}/{met
 |---|---|---|
 | `Layout.jsx` | — | ⭐ Khung app: AppBar + Drawer (`drawerWidth = 268`), menu lọc theo permission, menu ngôn ngữ / dark mode / tài khoản, `<Outlet/>` |
 | `RequirePermission.jsx` | `permission`, `children` | ⭐ Guard route: loading, redirect `/login`, ép `/change-password`, chặn thiếu quyền |
-| `BuildingFilter.jsx` | `value`, `onChange`, `allowAll`, `sx` | ⭐ Select toà nhà dùng chung, tự chọn toà đầu tiên |
+| `BuildingFilter.jsx` | `value`, `onChange`, `allowAll`, `sx` | ⭐ Select toà nhà dùng chung, tự chọn toà đầu tiên; gom theo dự án (ListSubheader) khi có hơn một dự án |
 | `PageHeader.jsx` | `title`, `subtitle`, `actions` | ⭐ Header trang |
 | `StatCard.jsx` | `icon`, `label`, `value`, `hint`, `trend`, `color`, `onClick` | ⭐ Thẻ số liệu |
 | `StatusChip.jsx` | `label`, `color`, `size`, `icon` | ⭐ Chip trạng thái nền nhạt |
@@ -491,7 +507,8 @@ Không có interface `I*AppService`; ABP sinh REST theo `/api/app/{service}/{met
 | `AcceptInvitePage.jsx` | `GET /api/app/invitation/by-token?token=`, `POST /api/app/invitation/accept` | Preview lời mời → tạo tài khoản |
 | `ChangePasswordPage.jsx` | `POST /api/account/my-profile/change-password` | Form đổi mật khẩu |
 | `DashboardPage.jsx` | `GET /api/app/building`, `/api/app/apartment`, `/api/app/resident`, `/api/app/vehicle`, `/api/app/report/overview?year=` | StatCard + AreaChart 6 tháng (gọi có điều kiện theo `can`, lỗi bị nuốt) |
-| `BuildingsPage.jsx` | `GET /api/app/building` | Bảng chỉ đọc, không có dialog |
+| `projects/ProjectsPage.jsx` (+ `ProjectTable`, `ProjectDialog`, `useProjects.js`, `projectRules.js`) | `/api/app/project` (CRUD) | Danh sách dự án kèm số toà nhà / căn hộ, dialog thêm/sửa; `projectRules.buildingSections` gom toà nhà theo dự án cho `BuildingFilter` |
+| `BuildingsPage.jsx` | `GET /api/app/building` | Bảng chỉ đọc (có cột dự án), không có dialog |
 | `ApartmentsPage.jsx` | `/api/app/apartment` (CRUD + list), `GET /api/app/floor?buildingId=`, `POST /api/app/floor/generate`, `/api/import/apartments*` | Form căn hộ (trạng thái nhóm Trống / Đang ở qua `ApartmentStatusMenuItems.jsx`, 4 ô số thẻ), dialog generate tầng+căn, dialog chi tiết, `ImportDialog` |
 | `ResidentsPage.jsx` | `/api/app/resident` (CRUD), `GET /api/app/apartment/lookup/{buildingId}`, `POST /api/app/resident/{id}/account` | Form cư dân, dialog tạo tài khoản portal, `ImportDialog` |
 | `VehiclesPage.jsx` | `/api/app/vehicle` (CRUD), `/api/app/apartment/lookup/{id}`, `GET /api/app/resident?ApartmentId=` | Form xe (chọn căn hộ → nạp cư dân; ô tên chủ xe hiện khi không chọn cư dân) |
@@ -536,6 +553,7 @@ Không có interface `I*AppService`; ABP sinh REST theo `/api/app/{service}/{met
 | `/` | `DashboardPage` | chỉ cần đăng nhập |
 | `/settings` | `SettingsPage` | chỉ cần đăng nhập |
 | `/change-password` | `ChangePasswordPage` | chỉ cần đăng nhập |
+| `/projects` | `ProjectsPage` | `VBuilding.Projects` |
 | `/buildings` | `BuildingsPage` | `VBuilding.Buildings` |
 | `/apartments` | `ApartmentsPage` | `VBuilding.Apartments` |
 | `/residents` | `ResidentsPage` | `VBuilding.Residents` |

@@ -6,6 +6,7 @@ import BusinessIcon from '@mui/icons-material/Business';
 import CategoryIcon from '@mui/icons-material/Category';
 import DashboardIcon from '@mui/icons-material/Dashboard';
 import DirectionsCarIcon from '@mui/icons-material/DirectionsCar';
+import DomainIcon from '@mui/icons-material/Domain';
 import FactCheckIcon from '@mui/icons-material/FactCheck';
 import GroupsIcon from '@mui/icons-material/Groups';
 import MeetingRoomIcon from '@mui/icons-material/MeetingRoom';
@@ -40,6 +41,12 @@ export const MENU_GROUPS = [
         path: '/',
         icon: DashboardIcon,
         permission: null,
+      },
+      {
+        labelKey: 'nav.projects',
+        path: '/projects',
+        icon: DomainIcon,
+        permission: P.projects.view,
       },
       {
         labelKey: 'nav.buildings',

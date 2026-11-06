@@ -32,6 +32,7 @@ public class RoleSeeder : ITransientDependency
         {
             // The building and apartment lookups feed the shared pickers; without them the
             // create-case form would have nothing to show.
+            VBuildingPermissions.Projects.Default,
             VBuildingPermissions.Buildings.Default,
             VBuildingPermissions.Apartments.Default,
             VBuildingPermissions.Cases.Default,
@@ -45,6 +46,7 @@ public class RoleSeeder : ITransientDependency
         // case is what tells them apart.
         (VBuildingRoles.Investor, new[]
         {
+            VBuildingPermissions.Projects.Default,
             VBuildingPermissions.Buildings.Default,
             VBuildingPermissions.Apartments.Default,
             VBuildingPermissions.Cases.Default,
@@ -54,6 +56,7 @@ public class RoleSeeder : ITransientDependency
         }),
         (VBuildingRoles.Partner, new[]
         {
+            VBuildingPermissions.Projects.Default,
             VBuildingPermissions.Buildings.Default,
             VBuildingPermissions.Apartments.Default,
             VBuildingPermissions.Cases.Default,
@@ -66,6 +69,7 @@ public class RoleSeeder : ITransientDependency
         // may not assign work, change the commitment, or close anything.
         (VBuildingRoles.Staff, new[]
         {
+            VBuildingPermissions.Projects.Default,
             VBuildingPermissions.Buildings.Default,
             VBuildingPermissions.Apartments.Default,
             VBuildingPermissions.Residents.Default,
@@ -86,6 +90,8 @@ public class RoleSeeder : ITransientDependency
         // Trưởng BQL — the coordinator, and the only role that may assign, retime and close.
         (VBuildingRoles.Manager, new[]
         {
+            VBuildingPermissions.Projects.Default, VBuildingPermissions.Projects.Create,
+            VBuildingPermissions.Projects.Edit, VBuildingPermissions.Projects.Delete,
             VBuildingPermissions.Buildings.Default, VBuildingPermissions.Buildings.Edit,
             VBuildingPermissions.Floors.Default, VBuildingPermissions.Floors.Create,
             VBuildingPermissions.Floors.Edit, VBuildingPermissions.Floors.Delete,
@@ -127,6 +133,7 @@ public class RoleSeeder : ITransientDependency
         // matrix allows, but never assigns work or sets the operational timing.
         (VBuildingRoles.Board, new[]
         {
+            VBuildingPermissions.Projects.Default,
             VBuildingPermissions.Buildings.Default,
             VBuildingPermissions.Apartments.Default,
             VBuildingPermissions.Residents.Default,

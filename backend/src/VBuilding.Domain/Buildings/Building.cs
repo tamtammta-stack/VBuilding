@@ -9,6 +9,9 @@ public class Building : FullAuditedAggregateRoot<Guid>, IMultiTenant
 {
     public Guid? TenantId { get; set; }
 
+    /// <summary>Every building belongs to exactly one project; see <see cref="Project"/>.</summary>
+    public Guid ProjectId { get; private set; }
+
     public string Code { get; private set; }
     public string Name { get; private set; }
     public string? Address { get; set; }
@@ -19,10 +22,12 @@ public class Building : FullAuditedAggregateRoot<Guid>, IMultiTenant
     {
     }
 
-    public Building(Guid id, Guid? tenantId, string code, string name, string? address = null, int numberOfFloors = 0)
+    public Building(Guid id, Guid? tenantId, Guid projectId, string code, string name,
+        string? address = null, int numberOfFloors = 0)
         : base(id)
     {
         TenantId = tenantId;
+        ProjectId = projectId;
         SetCode(code);
         SetName(name);
         Address = address;
@@ -39,6 +44,13 @@ public class Building : FullAuditedAggregateRoot<Guid>, IMultiTenant
     public Building SetName(string name)
     {
         Name = Check.NotNullOrWhiteSpace(name, nameof(name), VBuildingConsts.MaxLengths.Name).Trim();
+        return this;
+    }
+
+    /// <summary>The app service checks that the project exists in the caller's tenant.</summary>
+    public Building MoveToProject(Guid projectId)
+    {
+        ProjectId = projectId;
         return this;
     }
 }

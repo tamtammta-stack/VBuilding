@@ -21,6 +21,7 @@ export default function BuildingsPage() {
   }, [error, showError]);
 
   const columns = [
+    { key: 'projectName', label: t('buildings.project') },
     { key: 'code', label: t('buildings.code') },
     { key: 'name', label: t('buildings.name') },
     { key: 'address', label: t('buildings.address') },

@@ -6,6 +6,8 @@ namespace VBuilding;
 /// </summary>
 public static class VBuildingDomainErrorCodes
 {
+    public const string ProjectCodeAlreadyExists = "VBuilding:ProjectCodeAlreadyExists";
+    public const string ProjectHasBuildings = "VBuilding:ProjectHasBuildings";
     public const string BuildingCodeAlreadyExists = "VBuilding:BuildingCodeAlreadyExists";
     public const string ApartmentCodeAlreadyExists = "VBuilding:ApartmentCodeAlreadyExists";
     public const string FloorLevelAlreadyExists = "VBuilding:FloorLevelAlreadyExists";

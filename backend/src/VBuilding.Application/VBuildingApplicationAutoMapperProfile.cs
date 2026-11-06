@@ -16,7 +16,12 @@ public class VBuildingApplicationAutoMapperProfile : Profile
 {
     public VBuildingApplicationAutoMapperProfile()
     {
+        CreateMap<Project, ProjectDto>()
+            .ForMember(d => d.BuildingCount, o => o.Ignore())
+            .ForMember(d => d.ApartmentCount, o => o.Ignore());
+
         CreateMap<Building, BuildingDto>()
+            .ForMember(d => d.ProjectName, o => o.Ignore())
             .ForMember(d => d.ApartmentCount, o => o.Ignore());
 
         CreateMap<IssuedCards, IssuedCardsDto>();

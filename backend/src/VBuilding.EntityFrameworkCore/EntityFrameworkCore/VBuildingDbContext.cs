@@ -36,6 +36,7 @@ public class VBuildingDbContext :
     ITenantManagementDbContext
 {
     // --- Business entities ---
+    public DbSet<Project> Projects { get; set; }
     public DbSet<Building> Buildings { get; set; }
     public DbSet<Floor> Floors { get; set; }
     public DbSet<Apartment> Apartments { get; set; }
@@ -95,6 +96,16 @@ public class VBuildingDbContext :
         builder.ConfigureIdentity();
         builder.ConfigureTenantManagement();
 
+        builder.Entity<Project>(b =>
+        {
+            b.ToTable(VBuildingConsts.DbTablePrefix + "Projects", VBuildingConsts.DbSchema);
+            b.ConfigureByConvention();
+            b.Property(x => x.Code).IsRequired().HasMaxLength(VBuildingConsts.MaxLengths.Code);
+            b.Property(x => x.Name).IsRequired().HasMaxLength(VBuildingConsts.MaxLengths.Name);
+            b.Property(x => x.Address).HasMaxLength(VBuildingConsts.MaxLengths.Address);
+            b.HasIndex(x => new { x.TenantId, x.Code }).IsUnique().HasFilter("[IsDeleted] = 0");
+        });
+
         builder.Entity<Building>(b =>
         {
             b.ToTable(VBuildingConsts.DbTablePrefix + "Buildings", VBuildingConsts.DbSchema);
@@ -103,6 +114,7 @@ public class VBuildingDbContext :
             b.Property(x => x.Name).IsRequired().HasMaxLength(VBuildingConsts.MaxLengths.Name);
             b.Property(x => x.Address).HasMaxLength(VBuildingConsts.MaxLengths.Address);
             b.HasIndex(x => new { x.TenantId, x.Code }).IsUnique().HasFilter("[IsDeleted] = 0");
+            b.HasOne<Project>().WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Restrict);
         });
 
         builder.Entity<Floor>(b =>

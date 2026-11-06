@@ -26,6 +26,7 @@ export default function DashboardPage() {
   const openIfAllowed = (permission, path) => (can(permission) ? () => navigate(path) : undefined);
 
   const links = {
+    projects: openIfAllowed(P.projects.view, '/projects'),
     buildings: openIfAllowed(P.buildings.view, '/buildings'),
     apartments: openIfAllowed(P.apartments.view, '/apartments'),
     residents: openIfAllowed(P.residents.view, '/residents'),

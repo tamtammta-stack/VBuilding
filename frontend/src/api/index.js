@@ -35,5 +35,6 @@ export {
   issueGroupsApi,
 } from './resources/cases';
 export { plansApi } from './resources/plans';
+export { projectsApi } from './resources/projects';
 export { reportsApi } from './resources/reports';
 export { IMPORT_KIND, importsApi } from './resources/imports';

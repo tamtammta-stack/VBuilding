@@ -1,5 +1,12 @@
 import { useEffect, useState } from 'react';
-import { apartmentsApi, buildingsApi, reportsApi, residentsApi, vehiclesApi } from '../../api';
+import {
+  apartmentsApi,
+  buildingsApi,
+  projectsApi,
+  reportsApi,
+  residentsApi,
+  vehiclesApi,
+} from '../../api';
 import { P } from '../../api/permissions';
 import { useAuth } from '../../context/AuthContext';
 import { CURRENT_YEAR, recentRevenue } from './dashboardStats';
@@ -8,6 +15,11 @@ import { CURRENT_YEAR, recentRevenue } from './dashboardStats';
 const COUNT_ONLY = { MaxResultCount: 1 };
 
 const isFulfilled = (result) => result.status === 'fulfilled';
+
+async function loadProjects() {
+  const projects = await projectsApi.list();
+  return { projects: projects.length };
+}
 
 /** The building list already carries the apartment count, so one call fills two tiles. */
 async function loadBuildings() {
@@ -63,6 +75,7 @@ export function useDashboardData() {
   // Read as booleans instead of closing over `can`: `can` gets a new identity on every auth
   // update, which would reload the dashboard for nothing, while a permission genuinely flipping
   // is precisely when the tiles behind it have to be fetched.
+  const canViewProjects = can(P.projects.view);
   const canViewBuildings = can(P.buildings.view);
   const canViewApartments = can(P.apartments.view);
   const canViewResidents = can(P.residents.view);
@@ -74,6 +87,7 @@ export function useDashboardData() {
 
     async function load() {
       const loaders = [
+        canViewProjects && loadProjects,
         canViewBuildings && loadBuildings,
         canViewApartments && loadOccupied,
         canViewResidents && loadResidents,
@@ -82,7 +96,7 @@ export function useDashboardData() {
       ].filter(Boolean);
 
       const results = await Promise.allSettled(loaders.map((loader) => loader()));
-      // The user may have left the dashboard while the slowest of the five was still running.
+      // The user may have left the dashboard while the slowest of the six was still running.
       if (!active) return;
 
       const merged = Object.assign({}, ...results.filter(isFulfilled).map((r) => r.value));
@@ -96,7 +110,14 @@ export function useDashboardData() {
     return () => {
       active = false;
     };
-  }, [canViewApartments, canViewBuildings, canViewReports, canViewResidents, canViewVehicles]);
+  }, [
+    canViewApartments,
+    canViewBuildings,
+    canViewProjects,
+    canViewReports,
+    canViewResidents,
+    canViewVehicles,
+  ]);
 
   return { stats, revenue };
 }
