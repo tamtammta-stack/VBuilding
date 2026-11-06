@@ -13,6 +13,15 @@ const ATTACHMENTS = '/api/cases';
  * persisted values, so they are named here rather than written as bare numbers in the rules module.
  */
 export const CASE_TYPE = { feedback: 0, incident: 1, request: 2 };
+/** Mirrors `ReporterKind` in VBuilding.Domain: in what capacity a case was raised. */
+export const REPORTER_KIND = {
+  resident: 0,
+  guest: 1,
+  investor: 2,
+  board: 3,
+  management: 4,
+  partner: 9,
+};
 
 export const CASE_PRIORITY = { normal: 0, important: 1, urgent: 2 };
 

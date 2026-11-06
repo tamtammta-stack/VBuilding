@@ -193,6 +193,7 @@
     "Module:ReportExport": "Xuất báo cáo",
     "Module:Invitations": "Mời người dùng",
     "Module:ExcelImport": "Nhập dữ liệu từ Excel",
+    "Permission:PermissionHistory": "Lịch sử phân quyền",
     "Permission:Plans": "Gói dịch vụ",
     "Permission:ViewPlanCatalogue": "Xem bảng giá gói dịch vụ",
     "Permission:AssignPlan": "Gán gói cho workspace",

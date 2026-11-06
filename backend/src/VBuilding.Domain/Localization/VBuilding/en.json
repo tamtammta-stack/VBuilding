@@ -193,6 +193,7 @@
     "Module:ReportExport": "Report export",
     "Module:Invitations": "User invitations",
     "Module:ExcelImport": "Excel import",
+    "Permission:PermissionHistory": "Permission history",
     "Permission:Plans": "Subscription plans",
     "Permission:ViewPlanCatalogue": "View the plan catalogue",
     "Permission:AssignPlan": "Assign a plan to a workspace",

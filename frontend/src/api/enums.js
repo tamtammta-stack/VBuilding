@@ -19,6 +19,7 @@ export const CasePriorityValues = [0, 1, 2];
 export const CaseStatusValues = [0, 1, 2, 3, 4, 5, 6, 7, 9];
 export const CaseVerificationResultValues = [0, 1, 2, 3];
 export const HandlingDepartmentValues = [0, 1, 2, 3, 9];
+export const ReporterKindValues = [0, 1, 2, 3, 4, 9];
 
 export const ApartmentStatusColor = {
   0: 'default',

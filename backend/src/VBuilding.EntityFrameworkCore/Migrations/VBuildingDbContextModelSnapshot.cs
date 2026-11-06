@@ -714,6 +714,9 @@ namespace VBuilding.Migrations
                     b.Property<Guid?>("ReporterApartmentId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<int>("ReporterKind")
+                        .HasColumnType("int");
+
                     b.Property<Guid?>("ReporterResidentId")
                         .HasColumnType("uniqueidentifier");
 
@@ -1119,6 +1122,56 @@ namespace VBuilding.Migrations
                     b.HasIndex("TenantId", "Email", "Status");
 
                     b.ToTable("AppUserInvitations", (string)null);
+                });
+
+            modelBuilder.Entity("VBuilding.Permissions.PermissionChangeLog", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("ChangeKind")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreationTime")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("CreationTime");
+
+                    b.Property<Guid?>("CreatorId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("CreatorId");
+
+                    b.Property<bool>("IsGranted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ItemName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("TargetKey")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("TargetKind")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TargetName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("TenantId");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "CreationTime");
+
+                    b.HasIndex("TenantId", "TargetKey");
+
+                    b.ToTable("AppPermissionChangeLogs", (string)null);
                 });
 
             modelBuilder.Entity("VBuilding.Pets.Pet", b =>

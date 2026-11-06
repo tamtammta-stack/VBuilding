@@ -150,6 +150,7 @@ public class CaseQueryBuilder : ITransientDependency
                    LocationText = subject.LocationText,
                    Content = subject.Content,
                    ReporterUserId = subject.ReporterUserId,
+                   ReporterKind = subject.ReporterKind,
                    ReporterName = residents.Where(r => r.Id == subject.ReporterResidentId)
                        .Select(r => r.FullName).FirstOrDefault(),
                    ReporterPhone = residents.Where(r => r.Id == subject.ReporterResidentId)

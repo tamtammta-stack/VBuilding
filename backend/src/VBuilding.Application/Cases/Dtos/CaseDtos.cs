@@ -32,6 +32,9 @@ public class CaseListDto : EntityDto<Guid>
 
     public Guid ReporterUserId { get; set; }
 
+    /// <summary>Not identity, so never stripped: it says in what capacity the case was raised.</summary>
+    public ReporterKind ReporterKind { get; set; }
+
     /// <summary>Stripped unless the caller may see the reporter, or is the reporter.</summary>
     public string? ReporterName { get; set; }
     public string? ReporterPhone { get; set; }
@@ -172,6 +175,8 @@ public class CreateCaseDto
 
     /// <summary>Where the problem is, which need not be the reporter's own apartment.</summary>
     public Guid? LocationApartmentId { get; set; }
+
+    public ReporterKind ReporterKind { get; set; } = ReporterKind.Resident;
 }
 
 public class ChangeCaseStatusDto

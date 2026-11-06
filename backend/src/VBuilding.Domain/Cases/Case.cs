@@ -37,6 +37,9 @@ public class Case : FullAuditedAggregateRoot<Guid>, IMultiTenant
     /// <summary>Mã căn hộ of the reporter, resolved from their account at creation time.</summary>
     public Guid? ReporterApartmentId { get; private set; }
 
+    /// <summary>In what capacity the case was raised; chosen on the form, not inferred from the login.</summary>
+    public ReporterKind ReporterKind { get; private set; } = ReporterKind.Resident;
+
     public Guid? AssigneeUserId { get; private set; }
     public DateTime? AssignedAt { get; private set; }
     public HandlingDepartment? Department { get; private set; }
@@ -152,6 +155,12 @@ public class Case : FullAuditedAggregateRoot<Guid>, IMultiTenant
     {
         ReporterResidentId = residentId;
         ReporterApartmentId = apartmentId;
+        return this;
+    }
+
+    public Case SetReporterKind(ReporterKind kind)
+    {
+        ReporterKind = kind;
         return this;
     }
 

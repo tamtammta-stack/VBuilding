@@ -133,6 +133,20 @@
   },
   "roles": {
     "title": "Roles & permissions",
+    "tabMatrix": "Permission matrix",
+    "tabHistory": "Permission history",
+    "historyTime": "When",
+    "historyActor": "Changed by",
+    "historyTarget": "Target",
+    "historyTargetRole": "Role",
+    "historyTargetUser": "User",
+    "historyItem": "Permission / role",
+    "historyRoleMembership": "Role {{role}}",
+    "historyChange": "Change",
+    "historyGranted": "Granted",
+    "historyRevoked": "Revoked",
+    "historySearch": "Name, permission or actor",
+    "historyEmpty": "No permission changes yet.",
     "system": "System",
     "default": "Default",
     "selectRole": "Select a role to see its permissions.",
@@ -193,7 +207,9 @@
     "admin": "System administrator",
     "manager": "Head of management",
     "board": "Owners' board",
-    "staff": "Management staff",
+    "staff": "Management",
+    "investor": "Investor",
+    "partner": "Partner / Other",
     "resident": "Resident / Owner"
   },
   "roleDescriptions": {
@@ -201,7 +217,9 @@
     "resident": "Raises cases and follows their own.",
     "staff": "Verifies and handles the cases assigned to them.",
     "manager": "Coordinates: classifies, assigns, sets timing, confirms and closes.",
-    "board": "Oversees quality, receives escalations and asks for explanations."
+    "board": "Oversees quality, receives escalations and asks for explanations.",
+    "investor": "The developer: raises cases and follows their own.",
+    "partner": "A service supplier (waste, internet, power, water…): raises cases and follows their own."
   },
   "invitations": {
     "title": "Invite new users",
@@ -500,6 +518,14 @@
       "3": "Customer service",
       "9": "Other"
     },
+    "reporterKind": {
+      "0": "Resident / Owner",
+      "1": "Visitor",
+      "2": "Investor",
+      "3": "Owners' board",
+      "4": "Management",
+      "9": "Partner / Other"
+    },
     "attachmentKind": {
       "0": "Reported photo/video",
       "1": "Handling evidence"
@@ -626,6 +652,8 @@
     "department": "Handling department",
     "location": "Location",
     "locationHint": "For example: 12th floor corridor, next to lift 2",
+    "reporterKind": "Reporting as",
+    "reporterKindHint": "In what capacity are you raising this case?",
     "apartment": "Related apartment",
     "content": "What happened",
     "contentHint": "The more specific the description, the faster it is handled.",

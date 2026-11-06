@@ -16,6 +16,11 @@ export {
   permissionGrantsApi,
 } from './resources/permissionGrants';
 export { INVITATION_STATUS_KEY, invitationsApi } from './resources/invitations';
+export {
+  PERMISSION_CHANGE,
+  PERMISSION_TARGET,
+  permissionHistoryApi,
+} from './resources/permissionHistory';
 export { apartmentsApi, buildingsApi, floorsApi } from './resources/buildings';
 export { residentsApi, vehiclesApi } from './resources/people';
 export { feeTypesApi, invoicesApi } from './resources/billing';
@@ -24,6 +29,7 @@ export {
   CASE_PRIORITY,
   CASE_STATUS,
   CASE_TYPE,
+  REPORTER_KIND,
   caseAttachmentsApi,
   casesApi,
   issueGroupsApi,

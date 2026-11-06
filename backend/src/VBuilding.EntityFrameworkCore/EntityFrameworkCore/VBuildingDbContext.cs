@@ -3,6 +3,7 @@ using VBuilding.Billing;
 using VBuilding.Buildings;
 using VBuilding.Cases;
 using VBuilding.Invitations;
+using VBuilding.Permissions;
 using VBuilding.Pets;
 using VBuilding.Plans;
 using VBuilding.Residents;
@@ -75,6 +76,8 @@ public class VBuildingDbContext :
     public DbSet<IdentitySession> Sessions { get; set; }
 
     // --- Tenant management (ABP) ---
+    public DbSet<PermissionChangeLog> PermissionChangeLogs { get; set; }
+
     public DbSet<Tenant> Tenants { get; set; }
     public DbSet<TenantConnectionString> TenantConnectionStrings { get; set; }
 
@@ -222,6 +225,18 @@ public class VBuildingDbContext :
             b.Property(x => x.Code).IsRequired().HasMaxLength(VBuildingConsts.MaxLengths.Code);
             b.Property(x => x.Name).IsRequired().HasMaxLength(VBuildingConsts.MaxLengths.Name);
             b.HasIndex(x => new { x.TenantId, x.Code }).IsUnique().HasFilter("[IsDeleted] = 0");
+        });
+
+        builder.Entity<PermissionChangeLog>(b =>
+        {
+            b.ToTable(VBuildingConsts.DbTablePrefix + "PermissionChangeLogs", VBuildingConsts.DbSchema);
+            b.ConfigureByConvention();
+            b.Property(x => x.TargetKey).IsRequired().HasMaxLength(VBuildingConsts.MaxLengths.Name);
+            b.Property(x => x.TargetName).IsRequired().HasMaxLength(VBuildingConsts.MaxLengths.Name);
+            b.Property(x => x.ItemName).IsRequired().HasMaxLength(VBuildingConsts.MaxLengths.Name);
+            // Read newest-first per workspace, and per role or user when the screen is filtered.
+            b.HasIndex(x => new { x.TenantId, x.CreationTime });
+            b.HasIndex(x => new { x.TenantId, x.TargetKey });
         });
 
         builder.Entity<Case>(b =>

@@ -15,7 +15,13 @@ import NoticeBar from '../../components/NoticeBar';
 import PageHeader from '../../components/PageHeader';
 import { useAuth } from '../../context/AuthContext';
 import { useLookup, useNotice } from '../../hooks';
-import { attachmentSizeError, caseDraftOf, casePayloadOf, emptyCaseDraft } from './caseRules';
+import {
+  attachmentSizeError,
+  caseDraftOf,
+  casePayloadOf,
+  defaultReporterKind,
+  emptyCaseDraft,
+} from './caseRules';
 import CreateCaseForm from './CreateCaseForm';
 
 /** Mockup 17.1 — the form a resident uses to raise a case. */
@@ -23,9 +29,9 @@ export default function CreateCasePage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const notice = useNotice();
-  const { featureValue } = useAuth();
+  const { featureValue, hasRole } = useAuth();
 
-  const [draft, setDraft] = useState(emptyCaseDraft);
+  const [draft, setDraft] = useState(() => emptyCaseDraft('', defaultReporterKind(hasRole)));
   const [file, setFile] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 

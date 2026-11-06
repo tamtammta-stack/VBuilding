@@ -6,12 +6,13 @@
  * The enum numbers live in `api/resources/cases.js` and the colour maps in `api/enums.js`, next
  * to every other enum in the app; this module reads them rather than repeating them.
  */
-import { CASE_STATUS, CASE_TYPE } from '../../api';
+import { CASE_STATUS, CASE_TYPE, REPORTER_KIND } from '../../api';
 import {
   CasePriorityColor,
   CaseStatusColor,
   CaseTypeValues,
   HandlingDepartmentValues,
+  ReporterKindValues,
   enumOptions,
 } from '../../api/enums';
 import { P } from '../../api/permissions';
@@ -102,9 +103,10 @@ export function attachmentSizeError(file, maxMegabytes, t) {
     : null;
 }
 
-export function emptyCaseDraft(buildingId = '') {
+export function emptyCaseDraft(buildingId = '', reporterKind = REPORTER_KIND.resident) {
   return {
     buildingId,
+    reporterKind,
     caseType: CASE_TYPE.feedback,
     issueGroupId: '',
     floorId: '',
@@ -125,6 +127,7 @@ export function caseDraftOf(subject) {
   return {
     ...draft,
     buildingId: subject.buildingId ?? '',
+    reporterKind: subject.reporterKind ?? draft.reporterKind,
     caseType: subject.caseType ?? CASE_TYPE.feedback,
     floorId: subject.floorId ?? '',
     locationApartmentId: subject.locationApartmentId ?? '',
@@ -136,6 +139,7 @@ export function caseDraftOf(subject) {
 export function casePayloadOf(draft) {
   return {
     buildingId: draft.buildingId,
+    reporterKind: draft.reporterKind,
     issueGroupId: draft.issueGroupId,
     locationText: draft.locationText.trim(),
     content: draft.content.trim(),
@@ -146,6 +150,28 @@ export function casePayloadOf(draft) {
 
 export function caseTypeOptions(t) {
   return enumOptions(t, 'caseType', CaseTypeValues);
+}
+
+export function reporterKindOptions(t) {
+  return enumOptions(t, 'reporterKind', ReporterKindValues);
+}
+
+/**
+ * The capacity the form opens on, read from the login: management staff mostly file on behalf of
+ * the building, a board member for the board. It is only a default; the picker stays editable
+ * because a staff member also records what a visitor at the desk reports.
+ */
+const REPORTER_KIND_BY_ROLE = [
+  ['manager', REPORTER_KIND.management],
+  ['staff', REPORTER_KIND.management],
+  ['board', REPORTER_KIND.board],
+  ['investor', REPORTER_KIND.investor],
+  ['partner', REPORTER_KIND.partner],
+];
+
+export function defaultReporterKind(hasRole) {
+  const match = REPORTER_KIND_BY_ROLE.find(([role]) => hasRole(role));
+  return match ? match[1] : REPORTER_KIND.resident;
 }
 
 export function departmentOptions(t) {
