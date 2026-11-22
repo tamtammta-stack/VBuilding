@@ -8,6 +8,7 @@ COPY src/VBuilding.Application/*.csproj         src/VBuilding.Application/
 COPY src/VBuilding.EntityFrameworkCore/*.csproj src/VBuilding.EntityFrameworkCore/
 COPY src/VBuilding.HttpApi.Host/*.csproj        src/VBuilding.HttpApi.Host/
 COPY src/VBuilding.DbMigrator/*.csproj          src/VBuilding.DbMigrator/
+COPY src/VBuilding.PostgreSqlMigrations/*.csproj src/VBuilding.PostgreSqlMigrations/
 RUN dotnet restore src/VBuilding.HttpApi.Host/VBuilding.HttpApi.Host.csproj \
  && dotnet restore src/VBuilding.DbMigrator/VBuilding.DbMigrator.csproj
 

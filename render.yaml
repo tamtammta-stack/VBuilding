@@ -1,3 +1,6 @@
+# postgresql branch: both services deploy from this branch and the database is PostgreSQL
+# (Neon free tier), so the whole stack costs nothing. main keeps SQL Server for Azure SQL.
+#
 # Render Blueprint for a free trial deploy: API on a free Docker web service, the admin web
 # as a free static site, database on Azure SQL (free offer). See DEPLOY.md, option D.
 #
@@ -12,6 +15,7 @@ services:
     region: singapore
     dockerContext: ./backend
     dockerfilePath: ./backend/Dockerfile
+    branch: postgresql
     autoDeploy: true
     envVars:
       - key: PORT
@@ -35,6 +39,7 @@ services:
     rootDir: frontend
     buildCommand: npm ci && npm run build
     staticPublishPath: dist
+    branch: postgresql
     autoDeploy: true
     envVars:
       # Baked into the bundle at build time: changing it needs a redeploy, not a restart.

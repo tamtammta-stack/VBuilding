@@ -4,17 +4,17 @@
 #   docker compose up -d api web
 services:
   db:
-    image: mcr.microsoft.com/mssql/server:2022-latest
+    image: postgres:17
     environment:
-      ACCEPT_EULA: "Y"
-      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD}
-      MSSQL_PID: Express
+      POSTGRES_DB: VBuilding
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     volumes:
-      - mssql-data:/var/opt/mssql
+      - pg-data:/var/lib/postgresql/data
     ports:
-      - "127.0.0.1:1433:1433"   # loopback only - not exposed to the internet
+      - "127.0.0.1:5432:5432"   # loopback only - not exposed to the internet
     healthcheck:
-      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q 'SELECT 1' || exit 1"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d VBuilding"]
       interval: 10s
       timeout: 5s
       retries: 12
@@ -63,4 +63,4 @@ services:
     restart: unless-stopped
 
 volumes:
-  mssql-data:
+  pg-data:

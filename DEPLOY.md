@@ -177,6 +177,37 @@ For seeing the app on the web at $0, not for customers. Everything sleeps when i
 
 Invitation e-mail will most likely not go out: free tiers commonly block outbound SMTP. Create users directly from the Users screen while trialling.
 
+### Option E — Free, always on (postgresql branch: Render + Neon)
+
+The `postgresql` branch is `main` with the database swapped for PostgreSQL, so the whole stack runs on free tiers with no card: API and web on Render, database on Neon. `main` keeps SQL Server for Azure SQL. How changes flow between the two branches is in CLAUDE.md, "Nhánh postgresql".
+
+| Piece | Where | Limit that matters |
+|---|---|---|
+| database | Neon free tier, region Singapore | Small storage, plenty for testing; suspends when idle and resumes in about a second |
+| `api` | Render free web service (Docker), deployed from `postgresql` | Sleeps after 15 min idle, first request then waits about 50 s |
+| `web` | Render free static site, deployed from `postgresql` | — |
+
+1. **Neon.** Create a project (region Singapore) and copy the connection string. Npgsql wants the key/value form, not the `postgresql://` URL:
+
+   ```
+   Host=<endpoint>.neon.tech;Database=neondb;Username=<user>;Password=<pass>;SSL Mode=Require
+   ```
+
+2. **Migrate + seed**, once per schema change, from your machine on the `postgresql` branch:
+
+   ```powershell
+   $env:ConnectionStrings__Default = "<Neon connection string>"
+   dotnet run --project backend\src\VBuilding.DbMigrator
+   ```
+
+   `appsettings.secrets.json` beats environment variables. If yours holds main's Azure SQL string, rename it while running against Neon, or put the Neon string in it.
+
+3. **Render.** `render.yaml` on this branch pins both services to `branch: postgresql`. In the dashboard, make sure the Blueprint (or each service, under *Settings → Build & Deploy*) also points at `postgresql`, then set `ConnectionStrings__Default` on `vbuilding-api` to the Neon string. The other values are the same as Option D.
+
+4. Open the web URL, log in as `admin` / `1q2w3E*`, change the password, and create one account per tester from the Users screen.
+
+Case attachments are stored on the container's disk and disappear on every redeploy, which is acceptable for testing only.
+
 ---
 
 ## 5. Deploy checklist

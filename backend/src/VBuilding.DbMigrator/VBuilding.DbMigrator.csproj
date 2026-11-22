@@ -11,6 +11,7 @@
   <ItemGroup>
     <ProjectReference Include="..\VBuilding.Application\VBuilding.Application.csproj" />
     <ProjectReference Include="..\VBuilding.EntityFrameworkCore\VBuilding.EntityFrameworkCore.csproj" />
+    <ProjectReference Include="..\VBuilding.PostgreSqlMigrations\VBuilding.PostgreSqlMigrations.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -6,12 +6,22 @@
     <RootNamespace>VBuilding</RootNamespace>
   </PropertyGroup>
 
+  <!--
+    This is the postgresql branch. Migrations/ holds main's SQL Server migrations: they keep
+    arriving with every merge from main, so they stay on disk untouched but are not compiled.
+    The PostgreSQL migrations live in the VBuilding.PostgreSqlMigrations project.
+  -->
+  <ItemGroup>
+    <Compile Remove="Migrations\**" />
+    <None Include="Migrations\**" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\VBuilding.Domain\VBuilding.Domain.csproj" />
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Volo.Abp.EntityFrameworkCore.SqlServer" Version="$(AbpVersion)" />
+    <PackageReference Include="Volo.Abp.EntityFrameworkCore.PostgreSql" Version="$(AbpVersion)" />
     <PackageReference Include="Volo.Abp.Identity.EntityFrameworkCore" Version="$(AbpVersion)" />
     <PackageReference Include="Volo.Abp.PermissionManagement.EntityFrameworkCore" Version="$(AbpVersion)" />
     <PackageReference Include="Volo.Abp.TenantManagement.EntityFrameworkCore" Version="$(AbpVersion)" />

@@ -12,10 +12,12 @@ public class VBuildingDbContextFactory : IDesignTimeDbContextFactory<VBuildingDb
 {
     public VBuildingDbContext CreateDbContext(string[] args)
     {
+        PostgreSqlCompatibility.Enable();
         var configuration = BuildConfiguration();
 
         var builder = new DbContextOptionsBuilder<VBuildingDbContext>()
-            .UseSqlServer(configuration.GetConnectionString("Default"));
+            .UseNpgsql(configuration.GetConnectionString("Default"),
+                npgsql => npgsql.MigrationsAssembly(PostgreSqlCompatibility.MigrationsAssembly));
 
         return new VBuildingDbContext(builder.Options);
     }

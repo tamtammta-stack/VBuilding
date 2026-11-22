@@ -30,7 +30,7 @@ namespace VBuilding.EntityFrameworkCore;
 [ConnectionStringName("Default")]
 [ReplaceDbContext(typeof(IIdentityDbContext))]
 [ReplaceDbContext(typeof(ITenantManagementDbContext))]
-public class VBuildingDbContext :
+public partial class VBuildingDbContext :
     AbpDbContext<VBuildingDbContext>,
     IIdentityDbContext,
     ITenantManagementDbContext

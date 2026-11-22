@@ -183,6 +183,9 @@ Bỏ qua khi tìm kiếm: `backend/**/bin`, `backend/**/obj`, `frontend/node_mod
 | `EntityFrameworkCore/VBuildingDbContext.cs` | DbContext duy nhất. `[ReplaceDbContext]` cho Identity + TenantManagement. 13 DbSet nghiệp vụ + DbSet của module ABP. Cấu hình bảng/index/precision |
 | `EntityFrameworkCore/VBuildingEntityFrameworkCoreModule.cs` | Đăng ký DbContext, `AddDefaultRepositories(includeAllEntities: true)`, `UseSqlServer()` |
 | `EntityFrameworkCore/VBuildingDbContextFactory.cs` | Design-time factory — đọc connection string từ `../VBuilding.DbMigrator/appsettings.json` |
+| `EntityFrameworkCore/PostgreSqlCompatibility.cs` | *(nhánh postgresql)* Bật legacy timestamp của Npgsql; tên assembly migration PostgreSQL |
+| `EntityFrameworkCore/VBuildingDbContext.PostgreSql.cs` | *(nhánh postgresql)* `PostgreSqlModelConvention`: dịch filter index SQL Server sang PostgreSQL, cột chuỗi thành `citext` |
+| `../VBuilding.PostgreSqlMigrations/` | *(nhánh postgresql)* Migration PostgreSQL + `PostgreSqlDbContextFactory` cho `dotnet ef`; `Migrations/` của project này (SQL Server) không biên dịch trên nhánh này |
 | `EntityFrameworkCore/EntityFrameworkCoreVBuildingDbSchemaMigrator.cs` | Cài đặt `IVBuildingDbSchemaMigrator` bằng `Database.MigrateAsync()` |
 | `Migrations/20260820075011_Initial.cs` (+ `.Designer.cs`) | Migration khởi tạo schema |
 | `Migrations/20260914082841_Cases_Plans_Invitations_Billing.cs` (+ `.Designer.cs`) | Bảng vụ việc, gói dịch vụ, lời mời, thanh toán |

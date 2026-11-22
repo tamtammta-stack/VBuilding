@@ -2,6 +2,38 @@
 
 Hướng dẫn làm việc với repo này. Bản đồ file chi tiết nằm ở [INDEX.md](./INDEX.md); mô tả tính năng cho người dùng nằm ở [README.md](./README.md).
 
+> **Đây là nhánh `postgresql`.** Nhánh này là `main` nhưng dùng PostgreSQL (Render + Neon, miễn phí), còn `main` giữ SQL Server cho Azure SQL. Đọc mục *Nhánh postgresql* ngay dưới đây trước khi sửa gì.
+
+### Nhánh postgresql
+
+**Luồng thay đổi một chiều:** mọi tính năng làm và merge vào `main` như bình thường, sau đó đưa sang nhánh này. **Không bao giờ merge `postgresql` vào `main`.**
+
+```powershell
+git checkout postgresql
+git merge main
+# Chỉ khi thay đổi đụng tới entity / DbContext: thêm migration PostgreSQL, đặt cùng tên với migration bên main
+cd backend\src\VBuilding.PostgreSqlMigrations
+dotnet ef migrations add <TenMigration>
+git push   # Render tự deploy nhánh này; sau đó chạy DbMigrator lên Neon (DEPLOY.md, Option E)
+```
+
+CI trên nhánh này chạy `dotnet ef migrations has-pending-model-changes`, nên quên tạo migration là CI đỏ.
+
+**Khác biệt so với `main` chỉ nằm ở các chỗ sau.** Merge từ `main` chỉ có thể xung đột ở đây:
+
+| Chỗ | Khác gì |
+|---|---|
+| `EntityFrameworkCore/VBuildingEntityFrameworkCoreModule.cs`, `VBuildingDbContextFactory.cs`, `.csproj` | Npgsql thay SqlServer; `Migrations/` (migration SQL Server của main) vẫn nằm trên đĩa nhưng **không biên dịch** |
+| `EntityFrameworkCore/VBuildingDbContext.PostgreSql.cs` | Convention chạy sau `OnModelCreating`: đổi filter `[IsDeleted] = 0` thành `"IsDeleted" = false`, cột chuỗi thành `citext` để tìm kiếm không phân biệt hoa thường như SQL Server |
+| `EntityFrameworkCore/PostgreSqlCompatibility.cs` | Bật `Npgsql.EnableLegacyTimestampBehavior`: `DateTime` lưu như `datetime2` bên main (UTC, không múi giờ) |
+| `VBuilding.PostgreSqlMigrations/` | Project riêng chứa migration PostgreSQL. Tách riêng vì EF tìm snapshot theo tên file trong project, dùng chung sẽ ghi đè snapshot SQL Server của main |
+| `appsettings.json` (Host, DbMigrator), `docker-compose.yml`, `.env.example`, `render.yaml`, `ci.yml`, `Dockerfile` | Connection string, image, nhánh deploy |
+
+Hệ quả cần nhớ:
+- `OnModelCreating` giữ **y hệt** main, cứ viết `HasFilter("[IsDeleted] = 0")` như quy ước; convention tự dịch.
+- Migration bên main có **SQL thuần** (ví dụ backfill dữ liệu) thì không tự sang được: viết lại câu SQL tương đương cho PostgreSQL trong migration của nhánh này.
+- Đừng thêm `HasColumnType` kiểu SQL Server (`nvarchar`, `datetime2`…) vào model dùng chung; để EF tự chọn kiểu theo provider.
+
 ---
 
 ## 1. Dự án là gì

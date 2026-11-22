@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <Import Project="..\..\common.props" />
+
+  <!--
+    PostgreSQL migrations of the postgresql branch, kept out of VBuilding.EntityFrameworkCore so
+    they never touch main's SQL Server migrations there. EF finds an existing model snapshot by
+    file name anywhere in the target project, so sharing a project would overwrite main's.
+  -->
+  <PropertyGroup>
+    <RootNamespace>VBuilding</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\VBuilding.EntityFrameworkCore\VBuilding.EntityFrameworkCore.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.0">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+</Project>

@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main, develop, postgresql]
   pull_request:
-    branches: [main, develop]
+    branches: [main, develop, postgresql]
 
 jobs:
   backend:
@@ -30,6 +30,14 @@ jobs:
       - name: Build
         working-directory: backend
         run: dotnet build VBuilding.sln --configuration Release --no-restore
+
+      # postgresql branch: fails when an entity change merged from main has no PostgreSQL
+      # migration yet, so the Render deploy never meets a schema older than the code.
+      - name: PostgreSQL migrations up to date
+        working-directory: backend/src/VBuilding.PostgreSqlMigrations
+        run: |
+          dotnet tool install --global dotnet-ef --version "10.0.*"
+          dotnet ef migrations has-pending-model-changes --no-build --configuration Release
 
       - name: Test
         working-directory: backend
