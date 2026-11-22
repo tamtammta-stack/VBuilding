@@ -13,6 +13,7 @@
     "Report:AverageResolutionHours": "Thời gian xử lý trung bình (giờ)",
     "VBuilding:ProjectCodeAlreadyExists": "Mã dự án {0} đã tồn tại.",
     "VBuilding:ProjectHasBuildings": "Dự án vẫn còn tòa nhà, hãy chuyển hoặc xóa chúng trước.",
+    "VBuilding:ProjectInactive": "Dự án {0} đã ngừng hoạt động, không thể thêm tòa nhà vào.",
     "VBuilding:BuildingCodeAlreadyExists": "Mã tòa nhà {0} đã tồn tại.",
     "Permission:VBuilding": "Quản lý tòa nhà",
     "Permission:Projects": "Dự án",

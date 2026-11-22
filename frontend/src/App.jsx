@@ -5,7 +5,7 @@ import Layout from './components/Layout';
 import RequirePermission from './components/RequirePermission';
 import { AuthProvider } from './context/AuthContext';
 import ApartmentsPage from './pages/apartments/ApartmentsPage';
-import BuildingsPage from './pages/BuildingsPage';
+import BuildingsPage from './pages/buildings/BuildingsPage';
 import CaseBoardPage from './pages/cases/CaseBoardPage';
 import CreateCasePage from './pages/cases/CreateCasePage';
 import IssueGroupsPage from './pages/cases/IssueGroupsPage';

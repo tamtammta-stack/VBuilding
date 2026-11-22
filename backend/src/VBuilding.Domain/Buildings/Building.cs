@@ -47,7 +47,7 @@ public class Building : FullAuditedAggregateRoot<Guid>, IMultiTenant
         return this;
     }
 
-    /// <summary>The app service checks that the project exists in the caller's tenant.</summary>
+    /// <summary>Pass a project obtained from <see cref="ProjectManager.GetAssignableAsync"/>, which checks tenant and status.</summary>
     public Building MoveToProject(Guid projectId)
     {
         ProjectId = projectId;

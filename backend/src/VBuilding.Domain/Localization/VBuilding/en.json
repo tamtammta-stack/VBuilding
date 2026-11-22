@@ -13,6 +13,7 @@
     "Report:AverageResolutionHours": "Average resolution (hours)",
     "VBuilding:ProjectCodeAlreadyExists": "Project code {0} already exists.",
     "VBuilding:ProjectHasBuildings": "The project still has buildings, move or delete them first.",
+    "VBuilding:ProjectInactive": "Project {0} is inactive and cannot take new buildings.",
     "VBuilding:BuildingCodeAlreadyExists": "Building code {0} already exists.",
     "Permission:VBuilding": "Building management",
     "Permission:Projects": "Projects",

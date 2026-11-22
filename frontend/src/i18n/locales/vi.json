@@ -285,6 +285,7 @@
   },
   "buildings": {
     "title": "Tòa nhà",
+    "edit": "Sửa tòa nhà",
     "project": "Dự án",
     "code": "Mã",
     "name": "Tên tòa nhà",

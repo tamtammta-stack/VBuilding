@@ -17,7 +17,8 @@ public class BuildingDto : AuditedEntityDto<Guid>
 
 public class CreateUpdateBuildingDto
 {
-    [Required] public Guid ProjectId { get; set; }
+    /// <summary>Nullable so that [Required] can reject a missing value; a bare Guid would arrive as Guid.Empty.</summary>
+    [Required] public Guid? ProjectId { get; set; }
 
     [Required, StringLength(VBuildingConsts.MaxLengths.Code)]
     public string Code { get; set; } = default!;

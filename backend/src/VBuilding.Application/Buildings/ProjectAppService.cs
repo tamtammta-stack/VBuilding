@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using VBuilding.Buildings.Dtos;
 using VBuilding.Permissions;
-using Volo.Abp;
 using Volo.Abp.Application.Dtos;
 using Volo.Abp.Domain.Repositories;
 
@@ -17,15 +16,18 @@ public class ProjectAppService : VBuildingAppService
     private readonly IRepository<Project, Guid> _projectRepository;
     private readonly IRepository<Building, Guid> _buildingRepository;
     private readonly IRepository<Apartment, Guid> _apartmentRepository;
+    private readonly ProjectManager _projectManager;
 
     public ProjectAppService(
         IRepository<Project, Guid> projectRepository,
         IRepository<Building, Guid> buildingRepository,
-        IRepository<Apartment, Guid> apartmentRepository)
+        IRepository<Apartment, Guid> apartmentRepository,
+        ProjectManager projectManager)
     {
         _projectRepository = projectRepository;
         _buildingRepository = buildingRepository;
         _apartmentRepository = apartmentRepository;
+        _projectManager = projectManager;
     }
 
     public async Task<ListResultDto<ProjectDto>> GetListAsync()
@@ -35,31 +37,23 @@ public class ProjectAppService : VBuildingAppService
 
         var items = projects
             .OrderBy(p => p.Code)
-            .Select(p =>
-            {
-                var dto = ObjectMapper.Map<Project, ProjectDto>(p);
-                (dto.BuildingCount, dto.ApartmentCount) = counts.GetValueOrDefault(p.Id);
-                return dto;
-            })
+            .Select(p => ToDto(p, counts))
             .ToList();
 
         return new ListResultDto<ProjectDto>(items);
     }
 
     public async Task<ProjectDto> GetAsync(Guid id) =>
-        ObjectMapper.Map<Project, ProjectDto>(await _projectRepository.GetAsync(id));
+        await ToDtoAsync(await _projectRepository.GetAsync(id));
 
     [Authorize(VBuildingPermissions.Projects.Create)]
     public async Task<ProjectDto> CreateAsync(CreateUpdateProjectDto input)
     {
-        await CheckCodeAsync(input.Code);
-
-        var project = new Project(GuidGenerator.Create(), CurrentTenant.Id, input.Code, input.Name, input.Address)
-        {
-            IsActive = input.IsActive
-        };
+        var project = await _projectManager.CreateAsync(input.Code, input.Name, input.Address);
+        project.IsActive = input.IsActive;
 
         await _projectRepository.InsertAsync(project, autoSave: true);
+        // A project that did not exist a moment ago holds nothing, so there is nothing to count.
         return ObjectMapper.Map<Project, ProjectDto>(project);
     }
 
@@ -67,29 +61,42 @@ public class ProjectAppService : VBuildingAppService
     public async Task<ProjectDto> UpdateAsync(Guid id, CreateUpdateProjectDto input)
     {
         var project = await _projectRepository.GetAsync(id);
-        await CheckCodeAsync(input.Code, id);
 
-        project.SetCode(input.Code).SetName(input.Name);
+        await _projectManager.ChangeCodeAsync(project, input.Code);
+        project.SetName(input.Name);
         project.Address = input.Address;
         project.IsActive = input.IsActive;
 
         await _projectRepository.UpdateAsync(project, autoSave: true);
-        return ObjectMapper.Map<Project, ProjectDto>(project);
+        return await ToDtoAsync(project);
     }
 
     [Authorize(VBuildingPermissions.Projects.Delete)]
     public async Task DeleteAsync(Guid id)
     {
-        if (await _buildingRepository.AnyAsync(b => b.ProjectId == id))
-            throw new BusinessException(VBuildingDomainErrorCodes.ProjectHasBuildings);
-
+        await _projectManager.EnsureCanDeleteAsync(id);
         await _projectRepository.DeleteAsync(id);
     }
 
-    /// <summary>Buildings and apartments per project, in one query each rather than one per row.</summary>
-    private async Task<Dictionary<Guid, (int Buildings, int Apartments)>> CountPerProjectAsync()
+    private ProjectDto ToDto(Project project, Dictionary<Guid, (int Buildings, int Apartments)> counts)
     {
-        var buildings = await _buildingRepository.GetQueryableAsync();
+        var dto = ObjectMapper.Map<Project, ProjectDto>(project);
+        (dto.BuildingCount, dto.ApartmentCount) = counts.GetValueOrDefault(project.Id);
+        return dto;
+    }
+
+    private async Task<ProjectDto> ToDtoAsync(Project project) =>
+        ToDto(project, await CountPerProjectAsync(project.Id));
+
+    /// <summary>
+    /// Buildings and apartments per project, in one query rather than one per row; narrowed to a
+    /// single project when only that one is wanted.
+    /// </summary>
+    private async Task<Dictionary<Guid, (int Buildings, int Apartments)>> CountPerProjectAsync(
+        Guid? projectId = null)
+    {
+        var buildings = (await _buildingRepository.GetQueryableAsync())
+            .Where(b => projectId == null || b.ProjectId == projectId);
         var apartments = await _apartmentRepository.GetQueryableAsync();
 
         var rows = await AsyncExecuter.ToListAsync(
@@ -102,18 +109,5 @@ public class ProjectAppService : VBuildingAppService
         return rows
             .GroupBy(r => r.ProjectId)
             .ToDictionary(g => g.Key, g => (g.Count(), g.Sum(r => r.Apartments)));
-    }
-
-    /// <summary>Project codes are unique within a tenant.</summary>
-    private async Task CheckCodeAsync(string code, Guid? excludedId = null)
-    {
-        var normalized = code.Trim().ToUpperInvariant();
-
-        var exists = await _projectRepository.AnyAsync(p =>
-            p.Code == normalized && (excludedId == null || p.Id != excludedId));
-
-        if (exists)
-            throw new BusinessException(VBuildingDomainErrorCodes.ProjectCodeAlreadyExists)
-                .WithData("0", normalized);
     }
 }

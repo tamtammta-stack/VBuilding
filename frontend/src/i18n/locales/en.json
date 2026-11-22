@@ -285,6 +285,7 @@
   },
   "buildings": {
     "title": "Buildings",
+    "edit": "Edit building",
     "project": "Project",
     "code": "Code",
     "name": "Building name",

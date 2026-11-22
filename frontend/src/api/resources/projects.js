@@ -5,11 +5,10 @@ const PROJECTS = '/api/app/project';
 
 /**
  * The projects a workspace manages: the level above the building. A deployment has a handful,
- * so the list is a `ListResultDto` and `list`/`options` hand back plain arrays.
+ * so the list is a `ListResultDto` and `list` hands back a plain array.
  */
 export const projectsApi = {
   list: () => api.get(PROJECTS).then(items),
-  options: () => api.get(PROJECTS).then(items),
   get: (id) => api.get(`${PROJECTS}/${id}`).then(body),
   create: (payload) => api.post(PROJECTS, payload).then(body),
   update: (id, payload) => api.put(`${PROJECTS}/${id}`, payload).then(body),
