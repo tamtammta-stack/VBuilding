@@ -4,6 +4,7 @@ import { body, items } from './httpHelpers';
 export const buildingsApi = {
   list: (params) => api.get('/api/app/building', { params }).then(body),
   options: (params) => api.get('/api/app/building', { params }).then(items),
+  update: (id, payload) => api.put(`/api/app/building/${id}`, payload).then(body),
 };
 
 export const floorsApi = {

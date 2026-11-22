@@ -4,6 +4,12 @@
  * - AbpIdentity.* / AbpTenantManagement.* are provided by the ABP modules
  */
 export const P = {
+  projects: {
+    view: 'VBuilding.Projects',
+    create: 'VBuilding.Projects.Create',
+    edit: 'VBuilding.Projects.Edit',
+    delete: 'VBuilding.Projects.Delete',
+  },
   buildings: {
     view: 'VBuilding.Buildings',
     create: 'VBuilding.Buildings.Create',

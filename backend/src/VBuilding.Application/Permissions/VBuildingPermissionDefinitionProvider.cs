@@ -15,6 +15,11 @@ public class VBuildingPermissionDefinitionProvider : PermissionDefinitionProvide
     {
         var group = context.AddGroup(VBuildingPermissions.GroupName, L("Permission:VBuilding"));
 
+        var projects = group.AddPermission(VBuildingPermissions.Projects.Default, L("Permission:Projects"));
+        projects.AddChild(VBuildingPermissions.Projects.Create, L("Permission:Create"));
+        projects.AddChild(VBuildingPermissions.Projects.Edit, L("Permission:Edit"));
+        projects.AddChild(VBuildingPermissions.Projects.Delete, L("Permission:Delete"));
+
         var buildings = group.AddPermission(VBuildingPermissions.Buildings.Default, L("Permission:Buildings"));
         buildings.AddChild(VBuildingPermissions.Buildings.Create, L("Permission:Create"));
         buildings.AddChild(VBuildingPermissions.Buildings.Edit, L("Permission:Edit"));

@@ -19,10 +19,12 @@ namespace VBuilding.Data;
 /// </summary>
 public class DemoBuildingSeeder : ITransientDependency
 {
+    private const string DemoProjectCode = "SUNRISE";
     private const string DemoBuildingCode = "BLOCK-A";
     private const int DemoFloorCount = 3;
     private const int DemoApartmentsPerFloor = 4;
 
+    private readonly IRepository<Project, Guid> _projectRepository;
     private readonly IRepository<Building, Guid> _buildingRepository;
     private readonly IRepository<Floor, Guid> _floorRepository;
     private readonly IRepository<Apartment, Guid> _apartmentRepository;
@@ -38,6 +40,7 @@ public class DemoBuildingSeeder : ITransientDependency
     public ILogger<DemoBuildingSeeder> Logger { get; set; }
 
     public DemoBuildingSeeder(
+        IRepository<Project, Guid> projectRepository,
         IRepository<Building, Guid> buildingRepository,
         IRepository<Floor, Guid> floorRepository,
         IRepository<Apartment, Guid> apartmentRepository,
@@ -50,6 +53,7 @@ public class DemoBuildingSeeder : ITransientDependency
         ICurrentTenant currentTenant,
         IStringLocalizer<VBuildingResource> localizer)
     {
+        _projectRepository = projectRepository;
         _buildingRepository = buildingRepository;
         _floorRepository = floorRepository;
         _apartmentRepository = apartmentRepository;
@@ -68,8 +72,14 @@ public class DemoBuildingSeeder : ITransientDependency
     {
         if (await _buildingRepository.AnyAsync(b => b.Code == DemoBuildingCode)) return;
 
+        var project = await _projectRepository.FirstOrDefaultAsync(p => p.Code == DemoProjectCode)
+            ?? await _projectRepository.InsertAsync(
+                new Project(_guidGenerator.Create(), _currentTenant.Id, DemoProjectCode,
+                    "Sunrise Residence", "123 Nguyễn Văn Linh, Quận 7, TP.HCM"),
+                autoSave: true);
+
         var building = await _buildingRepository.InsertAsync(
-            new Building(_guidGenerator.Create(), _currentTenant.Id, DemoBuildingCode,
+            new Building(_guidGenerator.Create(), _currentTenant.Id, project.Id, DemoBuildingCode,
                 "Block A - Sunrise Residence", "123 Nguyễn Văn Linh, Quận 7, TP.HCM", DemoFloorCount),
             autoSave: true);
 

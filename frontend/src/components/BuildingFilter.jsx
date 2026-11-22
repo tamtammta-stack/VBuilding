@@ -1,13 +1,17 @@
-import { MenuItem, TextField, Tooltip } from '@mui/material';
+import { ListSubheader, MenuItem, TextField, Tooltip } from '@mui/material';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { buildingsApi, errorMessage } from '../api';
 import { useLookup } from '../hooks';
+import { buildingSections } from '../pages/projects/projectRules';
 
 /**
  * Building picker shared by the master-data screens.
  * It selects the first building automatically so a screen always has data on open,
  * and shows why it is empty instead of silently disappearing.
+ *
+ * Buildings are listed under their project once the workspace has more than one, so two
+ * "Block A" in different developments are still telling apart.
  */
 export default function BuildingFilter({ value, onChange, allowAll = false, sx }) {
   const { t } = useTranslation();
@@ -24,6 +28,9 @@ export default function BuildingFilter({ value, onChange, allowAll = false, sx }
   // with no explanation.
   const message = error ? errorMessage(error) : '';
 
+  const sections = buildingSections(buildings);
+  const grouped = sections.length > 1;
+
   const select = (
     <TextField
       select
@@ -37,11 +44,15 @@ export default function BuildingFilter({ value, onChange, allowAll = false, sx }
       sx={{ minWidth: 220, ...sx }}
     >
       {allowAll && <MenuItem value="">{t('common.all')}</MenuItem>}
-      {buildings.map((building) => (
-        <MenuItem key={building.id} value={building.id}>
-          {building.name}
-        </MenuItem>
-      ))}
+      {/* A flat list, not nested elements: a Select only matches items it finds directly. */}
+      {sections.flatMap((section) => [
+        grouped && <ListSubheader key={`project-${section.key}`}>{section.label}</ListSubheader>,
+        ...section.buildings.map((building) => (
+          <MenuItem key={building.id} value={building.id} sx={grouped ? { pl: 4 } : undefined}>
+            {building.name}
+          </MenuItem>
+        )),
+      ])}
     </TextField>
   );
 

@@ -5,7 +5,7 @@ import Layout from './components/Layout';
 import RequirePermission from './components/RequirePermission';
 import { AuthProvider } from './context/AuthContext';
 import ApartmentsPage from './pages/apartments/ApartmentsPage';
-import BuildingsPage from './pages/BuildingsPage';
+import BuildingsPage from './pages/buildings/BuildingsPage';
 import CaseBoardPage from './pages/cases/CaseBoardPage';
 import CreateCasePage from './pages/cases/CreateCasePage';
 import IssueGroupsPage from './pages/cases/IssueGroupsPage';
@@ -16,6 +16,7 @@ import FeesPage from './pages/fees/FeesPage';
 import AcceptInvitePage from './pages/invitations/AcceptInvitePage';
 import LoginPage from './pages/LoginPage';
 import PlansPage from './pages/plans/PlansPage';
+import ProjectsPage from './pages/projects/ProjectsPage';
 import ReportsPage from './pages/reports/ReportsPage';
 import ResidentsPage from './pages/residents/ResidentsPage';
 import RolesPage from './pages/roles/RolesPage';
@@ -54,6 +55,7 @@ const GUARDED_ROUTES = [
     feature: F.modules.reports,
     element: <ReportsPage />,
   },
+  { path: '/projects', permission: P.projects.view, element: <ProjectsPage /> },
   { path: '/buildings', permission: P.buildings.view, element: <BuildingsPage /> },
   { path: '/tenants', permission: P.tenants.view, element: <TenantsPage /> },
   // The catalogue, not the caller's own subscription: host-side, so it asks for ViewCatalogue.

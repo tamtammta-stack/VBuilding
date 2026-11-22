@@ -5,6 +5,8 @@ namespace VBuilding.Buildings.Dtos;
 
 public class BuildingDto : AuditedEntityDto<Guid>
 {
+    public Guid ProjectId { get; set; }
+    public string ProjectName { get; set; } = default!;
     public string Code { get; set; } = default!;
     public string Name { get; set; } = default!;
     public string? Address { get; set; }
@@ -15,6 +17,9 @@ public class BuildingDto : AuditedEntityDto<Guid>
 
 public class CreateUpdateBuildingDto
 {
+    /// <summary>Nullable so that [Required] can reject a missing value; a bare Guid would arrive as Guid.Empty.</summary>
+    [Required] public Guid? ProjectId { get; set; }
+
     [Required, StringLength(VBuildingConsts.MaxLengths.Code)]
     public string Code { get; set; } = default!;
 
