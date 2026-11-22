@@ -223,13 +223,16 @@ public class VBuildingHttpApiHostModule : AbpModule
             app.UseDeveloperExceptionPage();
         }
 
-        app.UseAbpRequestLocalization();
         app.UseCorrelationId();
         app.UseStaticFiles();
         app.UseRouting();
+        // CORS goes before anything that touches the database: otherwise a database outage fails
+        // the preflight too, and the browser reports it as a CORS error instead of the real 500.
         app.UseCors();
         app.UseAuthentication();
         app.UseMultiTenancy();
+        // After multi-tenancy, so the language settings it reads are the tenant's, not the host's.
+        app.UseAbpRequestLocalization();
         // The unit of work must be open before authorization, otherwise every permission
         // lookup opens its own DbContext outside the request transaction.
         app.UseUnitOfWork();
