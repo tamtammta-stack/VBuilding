@@ -76,7 +76,9 @@ export function AuthProvider({ children }) {
       login,
       logout,
       isAdmin: roles.includes('admin'),
-      can: (permission) => !permission || permissions.includes(permission),
+      // An array asks for any one of its entries, for screens two different powers lead to.
+      can: (permission) =>
+        !permission || [].concat(permission).some((name) => permissions.includes(name)),
       hasRole: (role) => roles.includes(role),
       hasFeature: (name) => featuresUnknown || features[name] === TOGGLE_ON,
       featureValue: (name, fallback) => toLimit(features[name] ?? fallback),

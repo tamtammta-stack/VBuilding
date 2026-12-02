@@ -100,6 +100,15 @@ export const caseAttachmentsApi = {
     return api.post(`${ATTACHMENTS}/${caseId}/attachments`, form, { params: { kind } }).then(body);
   },
 
+  /**
+   * The bytes of one attachment, for showing an image inline. An `<img src>` cannot do this on
+   * its own because the endpoint wants the bearer token.
+   */
+  content: (caseId, attachmentId) =>
+    api
+      .get(`${ATTACHMENTS}/${caseId}/attachments/${attachmentId}`, { responseType: 'blob' })
+      .then(body),
+
   /** The response is the file itself, so it is saved rather than returned to the caller. */
   async download(caseId, attachment) {
     try {

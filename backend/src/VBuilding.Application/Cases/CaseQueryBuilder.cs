@@ -69,9 +69,11 @@ public class CaseQueryBuilder : ITransientDependency
             return cases;
 
         // Applied inside the expression tree on purpose: a caller without ViewAll must never be
-        // able to page past, count, or otherwise observe a case they did not raise.
+        // able to page past, count, or otherwise observe a case that is not theirs. "Theirs" is
+        // what they raised plus what the coordinator handed to them: intake goes through a single
+        // contact point, and a handler only learns of a case once it has been assigned.
         var callerId = _currentUser.Id ?? Guid.Empty;
-        return cases.Where(c => c.ReporterUserId == callerId);
+        return cases.Where(c => c.ReporterUserId == callerId || c.AssigneeUserId == callerId);
     }
 
     // ---------------- helpers ----------------
