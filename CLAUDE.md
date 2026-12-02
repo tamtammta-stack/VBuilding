@@ -57,7 +57,7 @@ Nghiệp vụ: toà nhà → tầng → căn hộ → cư dân → xe/thú nuôi
 - **Lịch sử không được xoá.** `CaseTimelineEntry` và `CaseEtaChange` chỉ có đường ghi thêm; không permission nào, không endpoint nào, không method nào trên aggregate xoá được. Đây là yêu cầu bắt buộc của mục 13.
 - **Đổi ETA bắt buộc kèm lý do** và lưu đủ giá trị cũ, giá trị mới, tình trạng hiện tại, người sửa, thời điểm (mục 10). Ràng buộc nằm trong `Case.SetEta`, không phải trong AppService.
 - **Ba trạng thái kết thúc** (`Resolved`/`Closed`/`Rejected`) không đi qua `change-status`. Chúng có endpoint riêng vì mỗi cái bắt buộc kèm một trường (cách xử lý / kết luận) và nằm sau một permission khác nhau.
-- **Hai luật đọc** trong `CaseDtoMapper`: không có `Cases.ViewAll` thì chỉ thấy vụ việc mình gửi (lọc trong `IQueryable`, không lọc sau khi materialise); ghi chú nội bộ và dòng lịch sử không công khai bị cắt nếu thiếu `Cases.InternalNote`; danh tính người phản ánh bị cắt — kể cả tên hiện trong timeline — nếu thiếu `Cases.ViewReporter`.
+- **Hai luật đọc** trong `CaseDtoMapper`: không có `Cases.ViewAll` thì chỉ thấy vụ việc mình gửi **hoặc được phân công cho mình** (lọc trong `IQueryable`, không lọc sau khi materialise) — đầu mối tiếp nhận là Trưởng BQL, nhân viên chỉ thấy vụ việc sau khi được giao; ghi chú nội bộ và dòng lịch sử không công khai bị cắt nếu thiếu `Cases.InternalNote`; danh tính người phản ánh bị cắt — kể cả tên hiện trong timeline — nếu thiếu `Cases.ViewReporter`.
 - **SLA được copy lúc tạo** vào `Case.SlaMinutes`, không đọc động từ `IssueGroup`. Sửa cấu hình nhóm vấn đề hôm nay không được phép viết lại lời hứa đã đưa ra hôm qua.
 
 ---
@@ -289,7 +289,7 @@ Bảng rút gọn — nguồn đầy đủ là Swagger tại `/swagger` và mụ
 | Vehicles | `/api/app/vehicle`, `GET /api/app/vehicle/by-plate-number?plateNumber=` |
 | Fee types | `/api/app/fee-type` |
 | Invoices | `/api/app/invoice`, `/summary`, `POST /generate`, `POST /{id}/record-payment`, `POST /{id}/cancel`, `/refresh-overdue`, và `DeletePaymentAsync(id, paymentId)` — xác nhận URL chính xác trên Swagger |
-| Vụ việc | `/api/app/case`, `/board`, `/{id}`, `/{id}/next-statuses`, `/{id}/related-history`, `POST /{id}/{receive\|change-status\|set-priority\|record-verification\|assign\|set-eta\|schedule-next-update\|add-note\|resolve\|close\|reject\|escalate\|declare-emergency}` |
+| Vụ việc | `/api/app/case`, `/board`, `/{id}`, `/{id}/next-statuses`, `/{id}/related-history`, `POST /{id}/{receive\|change-status\|set-priority\|record-verification\|assign\|set-eta\|schedule-next-update\|note\|resolve\|close\|reject\|escalate\|declare-emergency}` |
 | Nhóm vấn đề | `/api/app/issue-group`, `/lookup` |
 | Đính kèm | `POST /api/cases/{caseId}/attachments` (multipart), `GET /api/cases/{caseId}/attachments/{attachmentId}` |
 | Invitations | `/api/app/invitation`, `POST /{id}/resend`, `POST /{id}/revoke`, `GET /by-token`, `POST /accept` |

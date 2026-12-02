@@ -3,6 +3,7 @@ import UploadFileIcon from '@mui/icons-material/UploadFile';
 import { Button, IconButton, Stack, Tooltip, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { formatDateTime } from '../../utils/format';
+import AttachmentPreview from './AttachmentPreview';
 
 /**
  * The files hanging off a case: what the reporter sent in and what the handling produced.
@@ -25,6 +26,8 @@ export default function CaseAttachments({ subject, onUpload, onDownload }) {
 
       {attachments.map((attachment) => (
         <Stack key={attachment.id} direction="row" spacing={1} alignItems="center">
+          <AttachmentPreview caseId={subject.id} attachment={attachment} />
+
           <Typography variant="body2" sx={{ flexGrow: 1 }}>
             {attachment.fileName}
             <Typography component="span" variant="caption" color="text.secondary" sx={{ ml: 1 }}>

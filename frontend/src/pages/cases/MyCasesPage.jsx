@@ -58,6 +58,7 @@ export default function MyCasesPage() {
         open={Boolean(cases.subject)}
         onClose={cases.closeDetail}
         onAddNote={can(P.cases.publicNote) ? cases.addPublicNote : undefined}
+        onDownload={cases.download}
       />
     </Stack>
   );
