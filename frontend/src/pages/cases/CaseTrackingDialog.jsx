@@ -12,6 +12,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import StatusChip from '../../components/StatusChip';
 import { formatDateTime, formatTime } from '../../utils/format';
+import CaseAttachments from './CaseAttachments';
 import CaseFact from './CaseFact';
 import CaseNoteBox from './CaseNoteBox';
 import { statusColor } from './caseRules';
@@ -52,7 +53,7 @@ const NO_CASE = { status: 0, caseType: 0, timeline: [] };
  * caller without Cases.InternalNote, but this dialog is the resident view whoever opens it, so a
  * staff member reading their own case here still sees exactly what the resident sees.
  */
-export default function CaseTrackingDialog({ subject, open, onClose, onAddNote }) {
+export default function CaseTrackingDialog({ subject, open, onClose, onAddNote, onDownload }) {
   const { t, i18n } = useTranslation();
   const at = (value) => formatDateTime(value, i18n.language);
 
@@ -102,6 +103,14 @@ export default function CaseTrackingDialog({ subject, open, onClose, onAddNote }
             <CaseFact key={fact.key} label={fact.label} value={fact.value} />
           ))}
         </Stack>
+
+        {/* Read-only here: the timeline only names a file, this is where it can be opened. */}
+        {shown.attachments?.length > 0 && (
+          <>
+            <Divider sx={{ my: 2 }} />
+            <CaseAttachments subject={shown} onDownload={onDownload} />
+          </>
+        )}
 
         <Divider sx={{ my: 2 }} />
 

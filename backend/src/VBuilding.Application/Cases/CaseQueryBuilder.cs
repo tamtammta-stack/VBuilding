@@ -86,6 +86,7 @@ public class CaseQueryBuilder : ITransientDependency
         if (input.Department is { } department) cases = cases.Where(c => c.Department == department);
         if (input.AssigneeUserId is { } assignee) cases = cases.Where(c => c.AssigneeUserId == assignee);
         if (input.OnlyMine) cases = cases.Where(c => c.AssigneeUserId == callerId);
+        if (input.ReportedByMe) cases = cases.Where(c => c.ReporterUserId == callerId);
         if (input.OnlyOverdue) cases = ApplySlaBreach(cases);
 
         if (!input.Filter.IsNullOrWhiteSpace())

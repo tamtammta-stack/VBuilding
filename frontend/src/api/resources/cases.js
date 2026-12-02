@@ -66,7 +66,11 @@ export const casesApi = {
   /** @type {(id: string, payload: Schemas['VBuilding.Cases.Dtos.SetEtaDto']) => Promise<CaseDetailDto>} */
   setEta: (id, payload) => command(id, 'set-eta', payload),
   scheduleNextUpdate: (id, at) => command(id, 'schedule-next-update', { at }),
-  addNote: (id, payload) => command(id, 'add-note', payload),
+  /**
+   * The verb is `note`, not `add-note`: ABP reads the `Add` of `AddNoteAsync` as the HTTP method
+   * and drops it from the route.
+   */
+  addNote: (id, payload) => command(id, 'note', payload),
   resolve: (id, payload) => command(id, 'resolve', payload),
   close: (id, finalResult) => command(id, 'close', { finalResult }),
   reject: (id, finalResult) => command(id, 'reject', { finalResult }),

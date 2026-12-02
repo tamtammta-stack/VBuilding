@@ -257,7 +257,7 @@ Bảng rút gọn — nguồn đầy đủ là Swagger tại `/swagger` và mụ
 | Vehicles | `/api/app/vehicle`, `GET /api/app/vehicle/by-plate-number?plateNumber=` |
 | Fee types | `/api/app/fee-type` |
 | Invoices | `/api/app/invoice`, `/summary`, `POST /generate`, `POST /{id}/record-payment`, `POST /{id}/cancel`, `/refresh-overdue`, và `DeletePaymentAsync(id, paymentId)` — xác nhận URL chính xác trên Swagger |
-| Vụ việc | `/api/app/case`, `/board`, `/{id}`, `/{id}/next-statuses`, `/{id}/related-history`, `POST /{id}/{receive\|change-status\|set-priority\|record-verification\|assign\|set-eta\|schedule-next-update\|add-note\|resolve\|close\|reject\|escalate\|declare-emergency}` |
+| Vụ việc | `/api/app/case`, `/board`, `/{id}`, `/{id}/next-statuses`, `/{id}/related-history`, `POST /{id}/{receive\|change-status\|set-priority\|record-verification\|assign\|set-eta\|schedule-next-update\|note\|resolve\|close\|reject\|escalate\|declare-emergency}` |
 | Nhóm vấn đề | `/api/app/issue-group`, `/lookup` |
 | Đính kèm | `POST /api/cases/{caseId}/attachments` (multipart), `GET /api/cases/{caseId}/attachments/{attachmentId}` |
 | Invitations | `/api/app/invitation`, `POST /{id}/resend`, `POST /{id}/revoke`, `GET /by-token`, `POST /accept` |
