@@ -37,7 +37,7 @@ export default function RequirePermission({ permission, feature, children }) {
   if (permission && !can(permission)) {
     return (
       <Alert severity="warning" sx={{ mt: 2 }}>
-        {t('auth.noPermission', { permission })}
+        {t('auth.noPermission', { permission: [].concat(permission).join(', ') })}
       </Alert>
     );
   }

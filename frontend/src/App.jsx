@@ -1,6 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { F } from './api/features';
-import { P } from './api/permissions';
+import { CASE_BOARD_ACCESS, P } from './api/permissions';
 import Layout from './components/Layout';
 import RequirePermission from './components/RequirePermission';
 import { AuthProvider } from './context/AuthContext';
@@ -43,9 +43,9 @@ const GUARDED_ROUTES = [
   { path: '/residents', permission: P.residents.view, element: <ResidentsPage /> },
   { path: '/vehicles', permission: P.vehicles.view, element: <VehiclesPage /> },
   { path: '/fees', permission: P.invoices.view, element: <FeesPage /> },
-  // The board is the coordination view, so it asks for ViewAll: a resident who only ever sees
-  // their own cases is sent to /cases/mine by the menu and has no business here.
-  { path: '/cases', permission: P.cases.viewAll, element: <CaseBoardPage /> },
+  // The board is where cases are worked, so it opens for whoever reads them all or handles the
+  // ones assigned to them. A resident follows their own on /cases/mine and has no business here.
+  { path: '/cases', permission: CASE_BOARD_ACCESS, element: <CaseBoardPage /> },
   { path: '/cases/new', permission: P.cases.create, element: <CreateCasePage /> },
   { path: '/cases/mine', permission: P.cases.view, element: <MyCasesPage /> },
   { path: '/settings/issue-groups', permission: P.issueGroups.view, element: <IssueGroupsPage /> },

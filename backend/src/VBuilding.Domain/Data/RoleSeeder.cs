@@ -66,7 +66,8 @@ public class RoleSeeder : ITransientDependency
         }),
 
         // Nhân viên BQL — verifies and handles. May move the ETA and propose completion, but
-        // may not assign work, change the commitment, or close anything.
+        // may not assign work, change the commitment, or close anything. No ViewAll: a handler
+        // works the cases the coordinator assigned to them, not the whole intake.
         (VBuildingRoles.Staff, new[]
         {
             VBuildingPermissions.Projects.Default,
@@ -76,7 +77,6 @@ public class RoleSeeder : ITransientDependency
             VBuildingPermissions.Vehicles.Default,
             VBuildingPermissions.Cases.Default,
             VBuildingPermissions.Cases.Create,
-            VBuildingPermissions.Cases.ViewAll,
             VBuildingPermissions.Cases.ViewReporter,
             VBuildingPermissions.Cases.Process,
             VBuildingPermissions.Cases.ChangeEta,
@@ -147,6 +147,16 @@ public class RoleSeeder : ITransientDependency
         })
     };
 
+    /// <summary>
+    /// Defaults that were granted by an earlier version and have since been taken back. Granting
+    /// alone cannot express that, so these are prohibited on every run — which also means a
+    /// workspace that wants one of them back has to give it to a role of its own.
+    /// </summary>
+    private static readonly (string Role, string Permission)[] WithdrawnDefaults =
+    {
+        (VBuildingRoles.Staff, VBuildingPermissions.Cases.ViewAll)
+    };
+
     private readonly IdentityRoleManager _roleManager;
     private readonly IIdentityRoleRepository _roleRepository;
     private readonly IPermissionManager _permissionManager;
@@ -189,5 +199,8 @@ public class RoleSeeder : ITransientDependency
             foreach (var permission in permissions)
                 await _permissionManager.SetForRoleAsync(role.Name, permission, true);
         }
+
+        foreach (var (role, permission) in WithdrawnDefaults)
+            await _permissionManager.SetForRoleAsync(role, permission, false);
     }
 }

@@ -1,21 +1,23 @@
 import { useCallback, useEffect, useState } from 'react';
-import { casesApi } from '../../api';
+import { caseAttachmentsApi, casesApi } from '../../api';
 import { usePagedList } from '../../hooks';
 
 /**
  * The cases the signed-in resident raised, plus the one open in the tracking dialog.
  *
- * There is no "mine" filter in the query on purpose: without Cases.ViewAll the server already
- * narrows every read to the caller's own cases, so filtering again on the client would only
- * pretend to be the thing that actually protects them.
+ * `ReportedByMe` is not what protects a resident: without Cases.ViewAll the server narrows every
+ * read to the caller's own cases whatever is asked. It is there for staff, who may read every
+ * case and would otherwise find the whole building listed under "my cases".
  *
  * `notice` comes from the page so the screen keeps one banner; only its callbacks are used here.
  */
+const OWN_CASES = { ReportedByMe: true };
+
 export function useMyCases({ notice }) {
   const { run, showError } = notice;
   const [subject, setSubject] = useState(null);
 
-  const list = usePagedList(casesApi.list, { pageSize: 12 });
+  const list = usePagedList(casesApi.list, { params: OWN_CASES, pageSize: 12 });
   const { error, reload } = list;
 
   useEffect(() => {
@@ -39,6 +41,11 @@ export function useMyCases({ notice }) {
     [reload, run, subject],
   );
 
+  const download = useCallback(
+    (target, attachment) => run(() => caseAttachmentsApi.download(target.id, attachment)),
+    [run],
+  );
+
   return {
     items: list.items,
     loading: list.loading,
@@ -50,5 +57,6 @@ export function useMyCases({ notice }) {
     openDetail,
     closeDetail,
     addPublicNote,
+    download,
   };
 }

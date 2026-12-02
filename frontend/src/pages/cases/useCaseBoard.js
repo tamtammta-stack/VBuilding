@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ATTACHMENT_KIND, caseAttachmentsApi, casesApi, queryParams } from '../../api';
 import { F } from '../../api/features';
+import { P } from '../../api/permissions';
 import { useAuth } from '../../context/AuthContext';
 import { usePagedList } from '../../hooks';
 import { attachmentSizeError } from './caseRules';
@@ -24,7 +25,11 @@ export function useCaseBoard({ buildingId, filters, notice, confirm }) {
   const { t } = useTranslation();
   const { run, showError, showWarning } = notice;
   const { ask } = confirm;
-  const { featureValue } = useAuth();
+  const { can, featureValue } = useAuth();
+
+  // Related history is other people's cases by definition, so the server keeps it for callers
+  // who read every case; a handler working an assigned case simply gets none.
+  const canReadHistory = can(P.cases.viewAll);
 
   // Null when the plan promises no ceiling, which is also what a profile without the feature says.
   const maxAttachmentMegabytes = featureValue(F.attachments.maxFileMegabytes);
@@ -83,9 +88,9 @@ export function useCaseBoard({ buildingId, filters, notice, confirm }) {
       run(async () => {
         openCaseId.current = row.id;
         await loadSubject(row.id);
-        setRelatedHistory(await casesApi.relatedHistory(row.id));
+        if (canReadHistory) setRelatedHistory(await casesApi.relatedHistory(row.id));
       }),
-    [loadSubject, run],
+    [canReadHistory, loadSubject, run],
   );
 
   const closeDetail = useCallback(() => {

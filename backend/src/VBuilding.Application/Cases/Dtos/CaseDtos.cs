@@ -142,6 +142,12 @@ public class GetCaseListInput : PagedAndSortedResultRequestDto
     /// <summary>Only cases assigned to the caller.</summary>
     public bool OnlyMine { get; set; }
 
+    /// <summary>
+    /// Only cases the caller raised. A caller without Cases.ViewAll is narrowed to these anyway;
+    /// this is for staff, who can read every case but still need a list of their own.
+    /// </summary>
+    public bool ReportedByMe { get; set; }
+
     /// <summary>Search by case number, content or location text.</summary>
     public string? Filter { get; set; }
 }

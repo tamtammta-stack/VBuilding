@@ -16,7 +16,7 @@ import SecurityIcon from '@mui/icons-material/Security';
 import SettingsIcon from '@mui/icons-material/Settings';
 import WorkspacePremiumIcon from '@mui/icons-material/WorkspacePremium';
 import { F } from '../../api/features';
-import { P } from '../../api/permissions';
+import { CASE_BOARD_ACCESS, P } from '../../api/permissions';
 
 /**
  * The navigation model, kept apart from the sidebar that draws it: adding a screen means adding a
@@ -78,14 +78,14 @@ export const MENU_GROUPS = [
         icon: ReceiptLongIcon,
         permission: P.invoices.view,
       },
-      // Three entries for one module on purpose: staff arrive at the coordination board, while a
-      // resident — who has neither ViewAll nor a board to coordinate — only sees the two that
+      // Three entries for one module on purpose: management arrives at the board, while a
+      // resident — who neither reads every case nor handles any — only sees the two that
       // concern them.
       {
         labelKey: 'nav.cases',
         path: '/cases',
         icon: AssignmentIcon,
-        permission: P.cases.viewAll,
+        permission: CASE_BOARD_ACCESS,
       },
       {
         labelKey: 'nav.myCases',

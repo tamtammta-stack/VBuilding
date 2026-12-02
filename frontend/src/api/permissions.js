@@ -130,3 +130,9 @@ export const P = {
     assign: 'VBuilding.Plans.Assign',
   },
 };
+
+/**
+ * Either power opens the case board: reading every case (coordinator, board of residents) or
+ * handling the ones assigned to you (staff). The server narrows the rows to match.
+ */
+export const CASE_BOARD_ACCESS = [P.cases.viewAll, P.cases.process];
