@@ -5,6 +5,7 @@ obj/
 *.suo
 .vs/
 backend/**/Logs/
+backend/**/App_Data/
 appsettings.secrets.json
 
 ## Node / Vite
